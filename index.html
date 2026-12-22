@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Lean 5D Pro — iOS Workout Player</title>
+
+  <!-- iOS PWA Full-Screen Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lean 5D Pro" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090c10" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="web-manifest" rel="manifest" href="" />
+
+  <style>
+    :root {
+      --bg: #090c10;
+      --bg-grad: radial-gradient(circle at 15% 0%, rgba(16,185,129,0.14), transparent 45%),
+                 radial-gradient(circle at 90% 15%, rgba(56,189,248,0.12), transparent 45%),
+                 #090c10;
+      --surface: rgba(22, 27, 34, 0.78);
+      --surface-solid: #141921;
+      --surface-2: rgba(33, 41, 54, 0.75);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f6fb;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-glow: rgba(16, 185, 129, 0.35);
+      --secondary: #38bdf8;
+      --accent: #f43f5e;
+      --warn: #f59e0b;
+      --purple: #a855f7;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 12px);
+      --radius: 20px;
+      --radius-sm: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+    }
+    body {
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      padding-bottom: calc(82px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      background: rgba(9, 12, 16, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #05120e;
+      box-shadow: 0 4px 16px var(--primary-glow);
+    }
+    .brand-title { font-weight: 700; font-size: 16px; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .header-badges { display: flex; align-items: center; gap: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .pill.green { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.4); color: #34d399; }
+    .pill.blue { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.4); color: #7dd3fc; }
+    .pill.warn { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.4); color: #fbbf24; }
+    .pill.rose { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.4); color: #fb7185; }
+
+    /* Main Container */
+    .container { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Glass Card */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .section-title { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 7px; }
+    .subtext { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    /* Buttons */
+    button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 12px 16px; border-radius: 14px; font-weight: 700; font-size: 14px;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #04130d; border: none; box-shadow: 0 6px 20px var(--primary-glow);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #031522; border: none;
+    }
+    .btn-danger {
+      background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.4); color: #fda4af;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    /* Segmented Control */
+    .seg-control {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(15, 20, 28, 0.9); border: 1px solid var(--border);
+      padding: 5px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .seg-btn {
+      padding: 9px 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      color: var(--muted); background: transparent; transition: all 0.2s;
+    }
+    .seg-btn.active {
+      background: var(--surface-2); color: var(--text);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3); border: 1px solid var(--border-strong);
+    }
+
+    /* Resume Banner */
+    .resume-banner {
+      background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(56,189,248,0.16));
+      border: 1px solid rgba(16,185,129,0.45);
+      border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    /* Day Card */
+    .day-card { position: relative; overflow: hidden; }
+    .day-card.completed { border-color: rgba(16,185,129,0.45); }
+    .day-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .day-num { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--primary); }
+    .day-title { font-size: 17px; font-weight: 800; margin: 3px 0 4px; }
+    .day-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .day-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    /* Expandable Exercise Preview List */
+    .preview-list { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: none; }
+    .preview-list.open { display: block; }
+    .phase-label {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--secondary); margin: 12px 0 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .phase-label.warm { color: var(--warn); }
+    .phase-label.cool { color: var(--purple); }
+    .preview-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px; border-radius: 12px; background: rgba(255,255,255,0.03);
+      margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.04);
+    }
+    .preview-thumb {
+      width: 54px; height: 54px; border-radius: 10px; object-fit: cover;
+      background: #0f172a; flex-shrink: 0; border: 1px solid var(--border); cursor: zoom-in;
+    }
+    .preview-info { flex: 1; min-width: 0; }
+    .preview-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(12, 16, 23, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 4px; border-radius: 12px; background: transparent;
+      color: var(--muted); font-size: 11px; font-weight: 600; transition: color 0.15s;
+    }
+    .nav-btn .nav-ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); background: rgba(16,185,129,0.1); }
+
+    /* Player Overlay */
+    .player-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg-grad);
+      display: none; flex-direction: column;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .player-overlay.open { display: flex; }
+    .player-topbar {
+      position: sticky; top: 0; z-index: 10;
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: rgba(9,12,16,0.85); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .player-progress-bar { height: 4px; background: rgba(255,255,255,0.08); width: 100%; }
+    .player-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); transition: width 0.3s ease; }
+    .player-body {
+      max-width: 680px; width: 100%; margin: 0 auto;
+      padding: 14px 14px calc(28px + var(--safe-bottom));
+      flex: 1;
+    }
+
+    /* Exercise Visual Box */
+    .media-box {
+      position: relative; width: 100%; aspect-ratio: 16 / 10;
+      border-radius: 18px; overflow: hidden; background: #0d131d;
+      border: 1px solid var(--border); margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .media-box img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+    .media-zoom-hint {
+      position: absolute; bottom: 8px; right: 8px;
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: rgba(0,0,0,0.65); color: #fff; backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .media-phase-badge {
+      position: absolute; top: 10px; left: 10px;
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: rgba(9,12,16,0.78); backdrop-filter: blur(8px); border: 1px solid var(--border-strong);
+    }
+
+    /* Switch-Side Flash Banner */
+    .switch-banner {
+      display: none; padding: 10px 14px; border-radius: 14px; margin-bottom: 12px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(244,63,94,0.22));
+      border: 1px solid rgba(245,158,11,0.7);
+      text-align: center; font-weight: 800; font-size: 15px; color: #fde68a;
+      animation: pulseGlow 1s infinite alternate;
+    }
+    .switch-banner.show { display: block; }
+    @keyframes pulseGlow { from { transform: scale(1); } to { transform: scale(1.02); } }
+
+    /* Tempo Ring */
+    .tempo-box {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 14px; border-radius: 16px;
+      background: rgba(15, 23, 36, 0.78); border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tempo-ring-wrap { position: relative; width: 76px; height: 76px; flex-shrink: 0; }
+    .tempo-ring-text {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .tempo-sec { font-size: 20px; font-weight: 800; line-height: 1; }
+    .tempo-lbl { font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+    /* Form Cue Box */
+    .cue-box {
+      background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.26);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 13px; line-height: 1.55;
+    }
+    .coach-box {
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.35);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.5;
+    }
+
+    /* Input Controls */
+    .log-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .input-card {
+      background: rgba(15,20,28,0.85); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; text-align: center;
+    }
+    .input-label { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .step-btn {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2);
+      color: var(--text); font-size: 18px; font-weight: 700; border: 1px solid var(--border);
+    }
+    .num-input {
+      width: 64px; text-align: center; background: transparent; border: none;
+      color: var(--text); font-size: 20px; font-weight: 800; outline: none;
+    }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip.active {
+      background: rgba(16,185,129,0.2); border-color: var(--primary); color: #34d399;
+    }
+
+    /* Rest Screen & Breathing */
+    .rest-panel { text-align: center; padding: 12px 0; }
+    .rest-clock { font-size: 64px; font-weight: 900; letter-spacing: -2px; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .breath-wrap { display: flex; flex-direction: column; align-items: center; margin: 14px 0; }
+    .breath-circle {
+      width: 112px; height: 112px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(56,189,248,0.42), rgba(16,185,129,0.16));
+      border: 2px solid rgba(56,189,248,0.55);
+      display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #e0f2fe;
+      transition: transform 3.8s ease-in-out;
+    }
+    .breath-circle.inhale { transform: scale(1.22); }
+    .breath-circle.exhale { transform: scale(0.88); }
+
+    /* Muscle Map SVG */
+    .muscle-map-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(12,16,23,0.65); border: 1px solid var(--border);
+      border-radius: 14px; padding: 8px 10px;
+    }
+    .muscle-svg { width: 58px; height: 96px; }
+    .muscle-svg.lg { width: 84px; height: 138px; }
+    .m-base { fill: #243041; stroke: #0b0f17; stroke-width: 1; transition: fill 0.25s; }
+    .m-secondary { fill: #38bdf8 !important; opacity: 0.85; }
+    .m-primary { fill: #10b981 !important; filter: drop-shadow(0 0 4px rgba(16,185,129,0.65)); }
+    .m-outline { fill: #17202d; stroke: #334155; stroke-width: 1.2; }
+
+    /* Stats & Charts */
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box {
+      background: rgba(15,20,28,0.82); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 8px; text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+    .heat-cell {
+      aspect-ratio: 1; border-radius: 9px; background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 10px; color: var(--muted);
+    }
+    .heat-cell.done { background: rgba(16,185,129,0.28); border-color: var(--primary); color: #a7f3d0; font-weight: 700; }
+    .heat-cell.today { outline: 2px solid var(--secondary); }
+
+    .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding-top: 16px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+    .bar-fill { width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, var(--primary), var(--secondary)); min-height: 4px; transition: height 0.3s; }
+    .bar-lbl { font-size: 10px; color: var(--muted); }
+
+    /* Progress Bar */
+    .prog-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 8px 0; }
+    .prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #38bdf8); transition: width 0.3s; }
+
+    /* Form Row */
+    .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .field {
+      width: 100%; padding: 10px; border-radius: 12px;
+      background: rgba(15,20,28,0.9); border: 1px solid var(--border);
+      color: var(--text); font-size: 14px; font-weight: 600;
+    }
+
+    /* Toggle Switch */
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .switch {
+      width: 48px; height: 28px; border-radius: 999px; background: #334155;
+      position: relative; transition: background 0.2s; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s;
+    }
+    .switch.on { background: var(--primary); }
+    .switch.on::after { transform: translateX(20px); }
+
+    /* Image Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.88); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-img-wrap { max-width: 96vw; max-height: 86vh; text-align: center; }
+    .modal-img-wrap img { max-width: 100%; max-height: 76vh; border-radius: 16px; border: 1px solid var(--border-strong); }
+    .modal-caption { margin-top: 10px; font-size: 14px; font-weight: 600; color: #e2e8f0; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(16px + var(--safe-top)); left: 50%; transform: translateX(-50%) translateY(-20px);
+      z-index: 300; padding: 10px 16px; border-radius: 999px;
+      background: #10b981; color: #04130d; font-weight: 700; font-size: 13px;
+      box-shadow: 0 8px 24px rgba(16,185,129,0.45);
+      opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Timer Ring for Warmup/Cooldown */
+    .timed-clock { font-size: 46px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo">5D</div>
+      <div>
+        <div class="brand-title">Lean 5D Pro</div>
+        <div class="brand-sub" id="header-sub">176 ซม. • 66 กก. • ดัมเบลสูงสุด 15 กก.</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="pill green" id="streak-pill">🔥 0 วัน</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: WORKOUT -->
+    <section id="view-workout" class="view active">
+      <div id="resume-container"></div>
+
+      <div class="seg-control">
+        <button class="seg-btn active" id="mode-normal" onclick="setMode('normal')">⚡ โหมดปกติ (~45 นาที)</button>
+        <button class="seg-btn" id="mode-express" onclick="setMode('express')">🚀 โหมดเร่งด่วน (~35 นาที)</button>
+      </div>
+
+      <div id="days-container"></div>
+    </section>
+
+    <!-- TAB 2: STATS & BODY -->
+    <section id="view-stats" class="view">
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" id="st-sessions">0</div><div class="stat-lbl">เซสชันทั้งหมด</div></div>
+        <div class="stat-box"><div class="stat-val" id="st-volume">0</div><div class="stat-lbl">Volume รวม (กก.)</div></div>
+        <div class="stat-box"><div class="stat-val" id="st-streak">0</div><div class="stat-lbl">สถิติต่อเนื่อง (วัน)</div></div>
+      </div>
+
+      <div class="card" id="overload-coach-card">
+        <div class="card-header">
+          <h3 class="section-title">🧠 Smart Overload Coach (เพดาน 15 กก.)</h3>
+        </div>
+        <div id="overload-list" class="subtext">เล่นบันทึกสถิติครบ 1 ครั้งขึ้นไป ระบบจะวิเคราะห์ท่าที่ชนเพดานดัมเบล 15 กก. และแนะนำเทคนิคอัปเกรดให้อัตโนมัติ</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-title">📅 ความสม่ำเสมอ 14 วันล่าสุด</h3>
+          <span class="pill green">เป้าหมาย 5 วัน/สัปดาห์</span>
+        </div>
+        <div class="heatmap" id="heatmap-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-title">📊 กราฟปริมาณน้ำหนัก (Volume 7 ครั้งล่าสุด)</h3>
+        </div>
+        <div class="bar-chart" id="volume-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-title">📏 บันทึกรูปร่าง (Body Composition)</h3>
+          <span class="pill blue" id="bmi-badge">BMI 21.3</span>
+        </div>
+        <div class="stat-grid" style="margin-bottom:8px;">
+          <div class="stat-box"><div class="stat-val" id="bc-weight">66.0</div><div class="stat-lbl">น้ำหนักล่าสุด (กก.)</div></div>
+          <div class="stat-box"><div class="stat-val" id="bc-lean">56.1</div><div class="stat-lbl">กล้ามเนื้อลีน (กก.)</div></div>
+          <div class="stat-box"><div class="stat-val" id="bc-bf">15%</div><div class="stat-lbl">ไขมันร่างกาย</div></div>
+        </div>
+        <div class="form-row">
+          <div><div class="input-label">น้ำหนัก (กก.)</div><input id="in-weight" class="field" type="number" step="0.1" value="66" /></div>
+          <div><div class="input-label">ไขมัน (%)</div><input id="in-bf" class="field" type="number" step="0.5" value="15" /></div>
+          <div><div class="input-label">รอบเอว (ซม.)</div><input id="in-waist" class="field" type="number" step="0.5" value="76" /></div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveBodyLog()">บันทึกรูปร่างวันนี้ & อัปเดตเป้าโปรตีน</button>
+        <div id="body-history" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">🗂️ ประวัติการฝึกซ้อม</h3></div>
+        <div id="history-list" class="subtext">ยังไม่มีประวัติการฝึกซ้อม เริ่มเล่นวันที่ 1 ได้เลย!</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: NUTRITION -->
+    <section id="view-nutrition" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-title">🥩 เป้าหมายโปรตีนรายวัน</h3>
+          <span class="pill green" id="nut-target-pill">เป้า 106–132 ก.</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <div><span style="font-size:32px; font-weight:900; color:var(--primary);" id="nut-protein-val">0</span> <span class="subtext">/ <span id="nut-protein-goal">120</span> กรัม</span></div>
+          <span class="pill blue" id="nut-kcal-pill">Lean Surplus ~2,300 kcal</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="nut-protein-bar" style="width:0%"></div></div>
+        <div class="chip-row" style="margin-top:12px;">
+          <button class="btn btn-sm" onclick="addProtein(10)">+10 ก. (ไข่/นม)</button>
+          <button class="btn btn-sm" onclick="addProtein(25)">+25 ก. (เวย์/โปรตีน)</button>
+          <button class="btn btn-sm" onclick="addProtein(30)">+30 ก. (อกไก่/ปลา)</button>
+          <button class="btn btn-sm btn-ghost" onclick="addProtein(-10)">-10 ก.</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">💊 วินัยอาหารเสริมและน้ำดื่มวันนี้</h3></div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700;">ครีเอทีน โมโนไฮเดรต (5 กรัม)</div>
+            <div class="subtext">ช่วยเพิ่มแรงต้านและกักเก็บน้ำในเซลล์กล้ามเนื้อ</div>
+          </div>
+          <button class="switch" id="sw-creatine" onclick="toggleNutritionFlag('creatine')"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700;">น้ำดื่ม: <span id="nut-water-val">0</span> / 3.0 ลิตร</div>
+            <div class="subtext">แนะนำ 2.5–3.0 ลิตร/วัน โดยเฉพาะวันที่ทานครีเอทีน</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="addWater(0.25)">+250 ml</button>
+            <button class="btn btn-sm btn-secondary" onclick="addWater(0.5)">+500 ml</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">🗓️ วินัยโภชนาการ 7 วันล่าสุด</h3></div>
+        <div class="heatmap" id="nut-week-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">⚙️ การตั้งค่าระหว่างฝึก</h3></div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700;">เสียงโค้ชภาษาไทย (TTS)</div>
+            <div class="subtext">ประกาศชื่อท่า เตือนสลับข้าง และนับถอยหลัง</div>
+          </div>
+          <button class="switch" id="sw-voice" onclick="toggleSetting('voice')"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700;">เสียงสัญญาณเตือน (Beep)</div>
+            <div class="subtext">เสียงติ๊กจังหวะ 3-1-1 และเตือนหมดเวลาพัก</div>
+          </div>
+          <button class="switch" id="sw-beep" onclick="toggleSetting('beep')"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:700;">กันหน้าจอดับอัตโนมัติ (Wake Lock)</div>
+            <div class="subtext" id="wakelock-status">เปิดใช้งานอัตโนมัติขณะอยู่ในหน้าฝึกซ้อม</div>
+          </div>
+          <span class="pill green">พร้อมใช้</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">💾 สำรอง & กู้คืนข้อมูล (JSON)</h3></div>
+        <p class="subtext" style="margin-top:0;">ข้อมูลทั้งหมดบันทึกอยู่ในเครื่องของคุณ แนะนำให้กดสำรองไฟล์เก็บไว้เป็นระยะครับ</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="exportData()">⬇️ Export JSON</button>
+          <button class="btn btn-sm" onclick="document.getElementById('import-file').click()">⬆️ Import JSON</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAllData()">🗑️ ล้างข้อมูลทั้งหมด</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="section-title">📱 วิธีติดตั้งเป็นแอปบนหน้าจอโฮม iOS</h3></div>
+        <ol class="subtext" style="padding-left:18px; margin:6px 0 0; line-height:1.7;">
+          <li>เปิดลิงก์เว็บนี้ด้วยแอป <b>Safari</b> บน iPhone หรือ iPad</li>
+          <li>แตะปุ่ม <b>แชร์ (Share)</b> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้น</li>
+          <li>เลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</b> แล้วกด <b>เพิ่ม</b></li>
+          <li>เปิดเข้าใช้งานจากไอคอน <b>Lean 5D Pro</b> ได้เต็มจอเหมือนแอปแท้ทันที</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="workout" onclick="switchTab('workout')"><span class="nav-ico">🏋️</span><span>ฝึกซ้อม</span></button>
+    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')"><span class="nav-ico">📈</span><span>สถิติ</span></button>
+    <button class="nav-btn" data-tab="nutrition" onclick="switchTab('nutrition')"><span class="nav-ico">🥩</span><span>โภชนาการ</span></button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span class="nav-ico">⚙️</span><span>ตั้งค่า</span></button>
+  </nav>
+
+  <!-- FULLSCREEN WORKOUT PLAYER OVERLAY -->
+  <div class="player-overlay" id="player-overlay">
+    <div class="player-topbar">
+      <button class="btn btn-sm btn-ghost" onclick="minimizePlayer()">✕ พักหน้าจอ</button>
+      <div style="text-align:center; flex:1; min-width:0;">
+        <div id="pl-header-title" style="font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Day 1</div>
+        <div id="pl-header-sub" style="font-size:11px; color:var(--muted);">00:00</div>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="abortWorkout()">จบก่อน</button>
+    </div>
+    <div class="player-progress-bar"><div class="player-progress-fill" id="pl-progress" style="width:0%"></div></div>
+    <div class="player-body" id="player-body"></div>
+  </div>
+
+  <!-- Image Zoom Modal -->
+  <div class="modal-bg" id="img-modal" onclick="closeImgModal()">
+    <div class="modal-img-wrap" onclick="event.stopPropagation()">
+      <img id="modal-img" src="" alt="" />
+      <div class="modal-caption" id="modal-caption"></div>
+      <button class="btn btn-sm" style="margin-top:12px;" onclick="closeImgModal()">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">บันทึกแล้ว</div>
+
+<script>
+/* ==================== DATA: 41 EXERCISES (WARM-UP + MAIN + COOL-DOWN) ==================== */
+const FALLBACK_SVG = (label) => {
+  const safe = encodeURIComponent(label || 'Exercise');
+  return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%230f172a'/><stop offset='100%' stop-color='%231e293b'/></linearGradient></defs><rect width='640' height='400' fill='url(%23g)'/><circle cx='320' cy='155' r='44' fill='%2310b981' fill-opacity='0.18' stroke='%2310b981' stroke-width='3'/><path d='M290 155h60M300 140v30M340 140v30' stroke='%2334d399' stroke-width='6' stroke-linecap='round'/><text x='320' y='255' fill='%23f1f5f9' font-family='sans-serif' font-size='22' font-weight='bold' text-anchor='middle'>${safe}</text><text x='320' y='288' fill='%2394a3b8' font-family='sans-serif' font-size='15' text-anchor='middle'>โฟกัสคุมจังหวะช้าๆ ตามคำแนะนำด้านล่าง</text></svg>`;
+};
+
+function imgFallback(el, label) {
+  el.onerror = null;
+  el.src = FALLBACK_SVG(label);
+}
+
+const WARMUP_UPPER = [
+  { name: "Arm Circles (หมุนแขนวอร์มหัวไหล่)", duration: 40, bilateral: false, cue: "ยืนตัวตรง กางแขนขนานพื้น หมุนไปข้างหน้า 20 วิ แล้วหมุนกลับหลัง 20 วิ ไล่น้ำหล่อลื่นข้อไหล่", img: "https://blog.ocoach.app/wp-content/uploads/2023/02/Arm-Rotation-847x1024.webp" },
+  { name: "Chest Opener Arm Swings (เหวี่ยงแขนเปิดอก)", duration: 40, bilateral: false, cue: "กางแขนเปิดอกให้กว้างแล้วเหวี่ยงไขว้สลับกอดลำตัวเบาๆ ช่วยคลายกล้ามเนื้อหน้าอกและหัวไหล่หน้า", img: "https://cdn.motra.com/exercise-assets/cbaa82844c/thumbnailOriginal.jpg" },
+  { name: "Cat-Cow Stretch (ยืดหลังแมว-วัว)", duration: 45, bilateral: false, cue: "ตั้งคลาน 4 ขา หายใจเข้าแอ่นหลังเงยหน้า หายใจออกโก่งหลังเก็บคาง ขยับกระดูกสันหลังช้าๆ", img: "https://asmy.org.au/app/uploads/2024/06/Cat-Cow-Pose.jpg" },
+  { name: "Dead Hang (ห้อยตัวบนบาร์ยืดสะบัก)", duration: 30, bilateral: false, cue: "จับบาร์กว้างกว่าไหล่ ปล่อยตัวห้อยสบายๆ ให้หัวไหล่และปีกหลังยืดออก ช่วยเตรียมข้อต่อก่อนโหนบาร์", img: "https://media.giphy.com/media/t6G4bFfrm2buzRLAT9/giphy.gif" }
+];
+
+const WARMUP_LOWER = [
+  { name: "Standing Leg Swings (เหวี่ยงขาหน้า-หลัง)", duration: 40, bilateral: true, cue: "ใช้มือแตะผนังช่วยทรงตัว เหวี่ยงขาตรงไปหน้า-หลังเป็นจังหวะนุ่มนวล สลับข้างเมื่อครบครึ่งเวลา", img: "https://spotebi.com/wp-content/uploads/2015/03/forward-leg-swings-exercise-illustration.jpg" },
+  { name: "World's Greatest Stretch (ยืดสะโพกบิดตัว)", duration: 50, bilateral: true, cue: "ก้าวขายาวไปด้านหน้า วางมือด้านในเท้าแล้วบิดแขนเปิดอกขึ้นฟ้า สลับข้างเมื่อครบครึ่งเวลา", img: "https://redefiningstrength.com/wp-content/uploads/2015/01/spiderman-stretch1.jpg" },
+  { name: "Bodyweight Deep Squat (นั่งยองเปิดสะโพก)", duration: 40, bilateral: false, cue: "ย่อก้นลงต่ำสุด ใช้ข้อศอกดันเข่าออกเบาๆ โยกตัวซ้าย-ขวาเปิดข้อสะโพกและข้อเท้า", img: "https://row.gymshark.com/_next/image?url=https%3A%2F%2Fimages.ctfassets.net%2F8urtyqugdt2l%2FY5NrcyU0ARp5orORstU2i%2F4eef6b09872a83049c67fe7996ea10fb%2Fdesktop-squat-moblity-exercises.jpg&w=3840&q=85" },
+  { name: "Bodyweight Glute Bridge (ปลุกกล้ามเนื้อก้น)", duration: 40, bilateral: false, cue: "นอนหงายชันเข่า ดันสะโพกขึ้นบีบก้นค้าง 1 วิ แล้วผ่อนลง ทำต่อเนื่องเพื่อกระตุ้นก้นและหลังขา", img: "https://redefiningstrength.com/wp-content/uploads/2014/02/glute-bridge-variations.jpg" }
+];
+
+const COOLDOWN_UPPER = [
+  { name: "Doorway Chest Stretch (ยืดอกกับขอบประตู)", duration: 50, bilateral: true, cue: "วางท่อนแขนทาบขอบประตูแล้วก้าวเท้าไปข้างหน้าเล็กน้อยจนตึงอก สลับข้างเมื่อครบครึ่งเวลา", img: "https://abbottcenter.com/bostonpaintherapy/wp-content/uploads/2009/05/doorwaystretch.jpg" },
+  { name: "Child's Pose Lat Stretch (ท่าเด็กหมอบยืดปีก)", duration: 45, bilateral: false, cue: "นั่งทับส้นเท้า เหยียดแขนไปข้างหน้าให้ไกลที่สุด กดรักแร้หาพื้น หายใจลึกๆ ผ่อนคลายหลัง", img: "https://www.athletico.com/app/uploads/2015/09/stretch-of-the-week-1.jpg" },
+  { name: "Overhead Triceps Stretch (ยืดหลังแขนเหนือหัว)", duration: 40, bilateral: true, cue: "พับแขนไปด้านหลังศีรษะ ใช้มืออีกข้างดึงข้อศอกเข้าหาตัวเบาๆ สลับข้างเมื่อครบครึ่งเวลา", img: "https://spotebi.com/wp-content/uploads/2014/10/triceps-stretch-exercise-illustration.jpg" },
+  { name: "Cross-Body Shoulder Stretch (ยืดไหล่พาดอก)", duration: 40, bilateral: true, cue: "พาดแขนตรงข้ามหน้าอก ใช้แขนอีกข้างล็อกกดเข้าหาลำตัวเบาๆ กดไหล่ลงไม่ยัก สลับข้างเมื่อครบครึ่งเวลา", img: "https://images.squarespace-cdn.com/content/v1/68529da094df695484932459/bf767d2a-e4eb-4b20-8ce4-c2d6b7246b18/cross-body-shoulder-stretch-Pelham-Fonthill.jpg" }
+];
+
+const COOLDOWN_LOWER = [
+  { name: "Standing Quadriceps Stretch (ยืนยืดหน้าขา)", duration: 50, bilateral: true, cue: "ยืนจับผนัง พับส้นเท้ามาชิดก้นโดยให้เข่าชิดกันและดันสะโพกไปข้างหน้าเล็กน้อย สลับข้างเมื่อครบครึ่งเวลา", img: "https://spotebi.com/wp-content/uploads/2015/03/quad-stretch-exercise-illustration.jpg" },
+  { name: "Seated Hamstring Stretch (นั่งยืดหลังขา)", duration: 50, bilateral: true, cue: "นั่งเหยียดขาตรง 1 ข้าง กระดกปลายเท้าเข้าหาตัวแล้วพับสะโพกโน้มตัวหลังตรง สลับข้างเมื่อครบครึ่งเวลา", img: "https://images.ctfassets.net/hjcv6wdwxsdz/6DG83cSViRX6dQuYToHLZb/e1b48fd8667b89758fd83fe46eb60de7/woman-sitting-in-chair-stretching-her-leg.png?w=1200" },
+  { name: "Reclined Figure-4 Glute Stretch (นอนไขว่ห้างยืดก้น)", duration: 50, bilateral: true, cue: "นอนหงายพาดข้อเท้าบนเข่าอีกข้าง แล้วดึงต้นขาเข้าหาอกจนตึงสะโพกและก้น สลับข้างเมื่อครบครึ่งเวลา", img: "https://images.ctfassets.net/hjcv6wdwxsdz/6DLeXhzwM1ht7bOaUfZyL7/d63cfe34b064d9463e9ae4f9e8e3058c/figure-four-stretch-claire-hold-other.png" },
+  { name: "Cobra Abdominal Stretch (ท่างูยืดหน้าท้อง)", duration: 40, bilateral: false, cue: "นอนคว่ำวางมือข้างอก ดันลำตัวช่วงบนขึ้นช้าๆ กดสะโพกติดพื้น คลายกล้ามเนื้อหน้าท้องหลังเล่นลูกกลิ้ง", img: "https://cdn.yogajournal.com/wp-content/uploads/2022/06/Upward-Facing-Dog-Mod-1_Andrew-Clark-e1670972827524.jpg" }
+];
+
+const WORKOUT_DAYS = [
+  {
+    id: 1, code: "DAY 1", title: "Upper Body A", focus: "ความแข็งแรงสมดุล: อก หลัง ไหล่ แขน", type: "upper",
+    musclesPrimary: ["lats", "chest", "front_delts"], musclesSecondary: ["upper_back", "biceps", "triceps"],
+    exercises: [
+      { id: "d1e1", name: "Pull-Ups (โหนบาร์จับคว่ำกว้าง)", sets: 4, reps: "6–10", maxRep: 10, defaultWeight: 0, isBodyweight: true, rest: 120,
+        equip: "บาร์โหน", cue: "จับบาร์กว้างกว่าไหล่ ปล่อยตัวลงสุดแขน (Dead Hang) ทุกครั้ง ดึงอกเข้าหาบาร์ไม่เหวี่ยงขา",
+        primary: ["lats", "upper_back"], secondary: ["biceps", "rear_delts"],
+        img: "https://main.thgimages.com/?gcs-bucket=thg-cms-prod-payloadcms-blog-storage-prodblogs-cms-thg-dev&gcs-path=%2Fmedia%2Fwp-478-258325-t75.jpg",
+        alt: { name: "Negative Pull-Ups (โหนบาร์ผ่อนลงช้า 5 วิ)", cue: "กระโดดขึ้นเหนือบาร์แล้วเกร็งปีกหลังต้านแรงโน้มถ่วงผ่อนตัวลงช้าๆ 5 วินาทีจนแขนตึง", img: "https://cdn.muscleandstrength.com/sites/default/files/chin-ups.jpg" }
+      },
+      { id: "d1e2", name: "Deficit Push-Ups (วิดพื้นบนดัมเบล)", sets: 4, reps: "10–15", maxRep: 15, defaultWeight: 0, isBodyweight: true, rest: 90,
+        equip: "ดัมเบล 2 ข้างวางพื้น", cue: "วางมือจับดัมเบลให้ลำตัวจมลึกกว่าพื้น หยุดค้างจุดยืดอกล่างสุด 1 วินาที เกร็งแกนกลางไม่แอ่นหลัง",
+        primary: ["chest"], secondary: ["triceps", "front_delts"],
+        img: "https://www.inspireusafoundation.org/wp-content/cache/flying-press/a416d7ab3804f8a80e1af28b3c279191.jpg",
+        alt: { name: "Dumbbell Floor Press (นอนพื้นดันดัมเบล)", cue: "นอนราบชันเข่า ดันดัมเบลข้างละ 15 กก. ขึ้นเหนืออก ศอกกาง 45 องศา ลดศอกแตะพื้นเบาๆ 1 วิ", img: "https://www.puregym.com/media/xiihwupr/dumbbell-floor-fly.jpg?quality=80" }
+      },
+      { id: "d1e3", name: "Single-Arm Dumbbell Row", sets: 3, reps: "10–12/ข้าง", maxRep: 12, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 15 กก. + เก้าอี้", cue: "ยันมืออีกข้างกับเก้าอี้ หลังตรงขนานพื้น ดึงศอกแนบลำตัวไปทางสะโพก ไม่บิดลำตัวเหวี่ยง",
+        primary: ["lats", "upper_back"], secondary: ["biceps", "rear_delts"],
+        img: "https://workoutlabs.com/train/wp-content/uploads/2023/05/One_Arm_Dumbbell_Row_M_WorkoutLabs_anim-c.gif",
+        alt: { name: "Bent-Over Two-Arm Row (ดึงสองข้างพร้อมกัน)", cue: "พับตัว 45 องศา ดึงดัมเบล 15 กก. สองข้างเข้าหาเอวพร้อมบีบสะบักค้าง 1 วิ", img: "https://workoutlabs.com/train/wp-content/uploads/2023/05/Two_Armed_Bent_Over_Row_M_WorkoutLabs-c.svg" }
+      },
+      { id: "d1e4", name: "Standing Dumbbell Overhead Press", sets: 3, reps: "8–12", maxRep: 12, defaultWeight: 12.5, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 10–15 กก./ข้าง", cue: "ยืนเกร็งหน้าท้องและก้นให้ลำตัวนิ่ง กางศอกเฉียงหน้า 30 องศา ดันขึ้นตรงเหนือศีรษะไม่แอ่นเอว",
+        primary: ["front_delts", "side_delts"], secondary: ["triceps"],
+        img: "https://julielohre.com/wp-content/uploads/2019/10/Standing-Overhead-Shoulder-Press-Dumbbells.jpg",
+        alt: { name: "Seated Arnold Press (นั่งหมุนข้อมือดันไหล่)", cue: "นั่งหลังตรง เริ่มจากหงายฝ่ามือชิดอกแล้วหมุนข้อมือดันขึ้นเหนือศีรษะ ช่วยคุมหลังไม่แอ่น", img: "https://julielohre.com/wp-content/uploads/2019/10/Standing-Overhead-Shoulder-Press-Dumbbells.jpg" }
+      },
+      { id: "d1e5", name: "Chin-Ups (โหนบาร์หงายมือ)", sets: 3, reps: "6–10", maxRep: 10, defaultWeight: 0, isBodyweight: true, rest: 90,
+        equip: "บาร์โหน", cue: "หงายฝ่ามือจับกว้างเท่าช่วงไหล่ ดึงคางพ้นบาร์เน้นบีบหน้าแขนและปีกหลัง ผ่อนลงช้าๆ 3 วินาที",
+        primary: ["biceps", "lats"], secondary: ["upper_back"],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/chin-ups.jpg",
+        alt: { name: "Seated Dumbbell Hammer Curls", cue: "นั่งจับดัมเบลแนวตั้ง (นิ้วโป้งชี้ขึ้น) ข้างละ 10–12.5 กก. พับแขนขึ้นลงช้าๆ ไม่โยกตัว", img: "https://app-media.fitbod.me/v2/303/images/landscape/0_960x540.jpg" }
+      }
+    ]
+  },
+  {
+    id: 2, code: "DAY 2", title: "Lower Body A + Core", focus: "เน้นหน้าขา (Quads) + น่อง + หน้าท้อง", type: "lower",
+    musclesPrimary: ["quads", "glutes", "abs"], musclesSecondary: ["hamstrings", "calves"],
+    exercises: [
+      { id: "d2e1", name: "Bulgarian Split Squat", sets: 4, reps: "8–12/ข้าง", maxRep: 12, defaultWeight: 15, isBodyweight: false, rest: 120,
+        equip: "ดัมเบล 12.5–15 กก./ข้าง + เก้าอี้", cue: "พาดหลังเท้าบนเก้าอี้ ตั้งลำตัวตรง หย่อนเข่าลงลึกตรงๆ ทิ้งน้ำหนักที่ขาหน้าเต็มๆ ระวังเข่าไม่บิดเข้าใน",
+        primary: ["quads", "glutes"], secondary: ["hamstrings"],
+        img: "https://app-media.fitbod.me/v2/549/images/landscape/0_960x540.jpg",
+        alt: { name: "Dumbbell Split Squat (วางเท้าหลังบนพื้น)", cue: "ก้าวขากว้างโดยวางปลายเท้าหลังติดพื้นแทนพาดเก้าอี้ เหมาะหากทรงตัวยากหรือเมื่อยข้อเท้า", img: "https://lifefitindia.com/wp-content/uploads/editor/dumbbell-lunge-variations-forward-reverse-walking.webp" }
+      },
+      { id: "d2e2", name: "Heels-Elevated Goblet Squat", sets: 3, reps: "12–15", maxRep: 15, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 15 กก. + แผ่นรองส้นเท้า", cue: "ถือดัมเบลชิดอก หนุนส้นเท้าสูง 1–2 นิ้ว ย่อก้นลงลึกสุดโดยให้เข่าเคลื่อนไปข้างหน้าได้เต็มที่ เน้นหน้าขา",
+        primary: ["quads"], secondary: ["glutes", "abs"],
+        img: "https://i.garagegymreviews.com/213/301/989/2/heel-elevated-goblet-squat-cover.webp",
+        alt: { name: "Dumbbell Front Squat (แบกดัมเบลบนบ่า 2 ข้าง)", cue: "พักดัมเบลข้างละ 15 กก. บนหัวไหล่ หนุนส้นเท้าแล้วย่อลึก ช่วยเพิ่มน้ำหนักรวมเป็น 30 กก.", img: "https://i.garagegymreviews.com/213/301/989/2/heel-elevated-goblet-squat-cover.webp" }
+      },
+      { id: "d2e3", name: "Staggered-Stance Dumbbell RDL", sets: 3, reps: "10–12/ข้าง", maxRep: 12, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 15 กก./ข้าง", cue: "ถอยเท้าข้างหนึ่งครึ่งก้าววางปลายเท้าแตะพื้น พับสะโพกไปด้านหลัง รูดดัมเบลชิดหน้าแข้งจนตึงหลังขา",
+        primary: ["hamstrings", "glutes"], secondary: ["upper_back"],
+        img: "https://s3assets.skimble.com/assets/2363782/image_iphone.jpg",
+        alt: { name: "Standard Dumbbell RDL (ยืนคู่ 2 ขา)", cue: "ยืนเท้ากว้างเท่าสะโพก งอเข่าเล็กน้อย พับสะโพกไปด้านหลังช้าๆ 3 วิ ค้างจุดตึง 1 วิ", img: "https://s3assets.skimble.com/assets/2363782/image_iphone.jpg" }
+      },
+      { id: "d2e4", name: "Single-Leg Calf Raise", sets: 3, reps: "12–15/ข้าง", maxRep: 15, defaultWeight: 15, isBodyweight: false, rest: 60,
+        equip: "ดัมเบล 15 กก. + ขอบต่างระดับ", cue: "ยืนขาเดียวบนขอบบันไดหรือแผ่นรอง หย่อนส้นเท้าลงต่ำสุดค้างไว้ 2 วินาทีก่อนเขย่งขึ้นสุด ไม่เด้งเร็ว",
+        primary: ["calves"], secondary: [],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/standing-one-leg-calf-raise-with-dumbbell.jpg",
+        alt: { name: "Two-Leg Standing Calf Raise (เขย่งสองข้าง)", cue: "ถือดัมเบลข้างละ 15 กก. ยืนเขย่งสองขาพร้อมกัน เน้นค้างจุดล่างสุด 2 วิ และบนสุด 1 วิ", img: "https://cdn.muscleandstrength.com/sites/default/files/standing-one-leg-calf-raise-with-dumbbell.jpg" }
+      },
+      { id: "d2e5", name: "Ab Wheel Rollout (ลูกกลิ้งหน้าท้อง)", sets: 4, reps: "8–12", maxRep: 12, defaultWeight: 0, isBodyweight: true, rest: 90,
+        equip: "ลูกกลิ้งหน้าท้อง + แผ่นรองเข่า", cue: "ม้วนก้นกบเข้าหาตัวเล็กน้อย (Posterior Pelvic Tilt) เกร็งท้องล็อกหลังล่างไม่ให้แอ่นขณะกลิ้งออก",
+        primary: ["abs"], secondary: ["lats"],
+        img: "https://fiteducation.edu.au/wp-content/uploads/2021/07/Ab-Roller-2-1.jpg.webp",
+        alt: { name: "Hollow Body Hold (นอนเกร็งท้องค้าง)", cue: "นอนหงายกดหลังล่างแนบพื้น ยกไหล่และขาเหยียดลอยขึ้น ค้างไว้ 30–45 วิต่อเซต", img: "https://fiteducation.edu.au/wp-content/uploads/2021/07/Ab-Roller-2-1.jpg.webp" }
+      }
+    ]
+  },
+  {
+    id: 3, code: "DAY 3", title: "Push Day", focus: "เน้นอก ไหล่ หลังแขน (โฟกัสจุดยืดสุด)", type: "upper",
+    musclesPrimary: ["chest", "side_delts", "triceps"], musclesSecondary: ["front_delts"],
+    exercises: [
+      { id: "d3e1", name: "Floor Dumbbell Flyes (กางแขนบนพื้น)", sets: 4, reps: "10–15", maxRep: 15, defaultWeight: 12.5, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 10–12.5 กก./ข้าง", cue: "นอนราบชันเข่า งอศอกเล็กน้อย กางแขนออกช้าๆ 3 วิ จนหลังแขนแตะพื้นเบาๆ แล้วบีบอกกลับขึ้น",
+        primary: ["chest"], secondary: ["front_delts"],
+        img: "https://www.puregym.com/media/xiihwupr/dumbbell-floor-fly.jpg?quality=80",
+        alt: { name: "Dumbbell Squeeze Press (ดันดัมเบลชิดกัน)", cue: "ประกบดัมเบลสองข้างชิดกันตลอดเวลาขณะดันขึ้น-ลง เน้นบีบกล้ามเนื้อหน้าอกส่วนใน", img: "https://www.puregym.com/media/xiihwupr/dumbbell-floor-fly.jpg?quality=80" }
+      },
+      { id: "d3e2", name: "Feet-Elevated Push-Ups (พาดเท้าสูง)", sets: 3, reps: "10–15", maxRep: 15, defaultWeight: 0, isBodyweight: true, rest: 90,
+        equip: "เก้าอี้หรือโซฟา", cue: "พาดปลายเท้าบนที่สูง เกร็งลำตัวตรงเป็นเส้นเดียว ลดอกบนลงหาพื้นช้าๆ เพื่อย้ายน้ำหนักมาที่อกบน",
+        primary: ["chest", "front_delts"], secondary: ["triceps"],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/decline-push-up.jpg",
+        alt: { name: "Pike Push-Ups (วิดพื้นตัววีเน้นอกบน-ไหล่)", cue: "โด่งสะโพกขึ้นเป็นรูปตัว V กลับหัว ลดศีรษะลงด้านหน้ามือแล้วดันขึ้น เน้นไหล่หน้าและอกบน", img: "https://cdn.muscleandstrength.com/sites/default/files/decline-push-up.jpg" }
+      },
+      { id: "d3e3", name: "Dumbbell Lateral Raise (ยกข้าง)", sets: 4, reps: "12–18", maxRep: 18, defaultWeight: 7.5, isBodyweight: false, rest: 60,
+        equip: "ดัมเบล 5–7.5 กก./ข้าง", cue: "โน้มตัวไปด้านหน้าเล็กน้อย ยกออกด้านข้างด้วยข้อศอกไม่ยักไหล่ หมดแรงให้แถมช่วงล่าง 4–5 ครั้ง",
+        primary: ["side_delts"], secondary: ["front_delts"],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/dumbbell-lateral-raise.jpg",
+        alt: { name: "Leaning Single-Arm Lateral Raise", cue: "มือหนึ่งจับขอบประตูเอนตัวออกด้านข้าง แล้วยกดัมเบลทีละข้าง จะยืดไหล่ข้างได้ลึกขึ้น", img: "https://cdn.muscleandstrength.com/sites/default/files/dumbbell-lateral-raise.jpg" }
+      },
+      { id: "d3e4", name: "Overhead Triceps Extension", sets: 4, reps: "10–14", maxRep: 14, defaultWeight: 15, isBodyweight: false, rest: 75,
+        equip: "ดัมเบล 15 กก. สองมือ", cue: "จับหัวดัมเบลด้วยสองมือ ชี้ศอกขึ้นฟ้าแนบใบหู ปล่อยดัมเบลลงหลังหัวให้ลึกสุดเพื่อยืดหลังแขนมัดยาว",
+        primary: ["triceps"], secondary: [],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/standing-tricep-extension.jpg",
+        alt: { name: "Single-Arm Overhead Extension", cue: "ถือดัมเบล 7.5–10 กก. ทีละข้าง เหยียดเหนือศีรษะ ช่วยแก้ปัญหาแขนซ้าย-ขวาแรงไม่เท่ากัน", img: "https://cdn.muscleandstrength.com/sites/default/files/standing-tricep-extension.jpg" }
+      },
+      { id: "d3e5", name: "Diamond / Close-Grip Push-Ups", sets: 2, reps: "10–15", maxRep: 15, defaultWeight: 0, isBodyweight: true, rest: 60,
+        equip: "บอดี้เวท", cue: "วางมือชิดใต้หน้าอกเป็นรูปสามเหลี่ยม หนีบข้อศอกแนบลำตัวขณะลดและดันขึ้นเพื่อเก็บรายละเอียดหลังแขน",
+        primary: ["triceps", "chest"], secondary: ["front_delts"],
+        img: "https://static.nike.com/a/images/f_auto,cs_srgb/w_1536,c_limit/d11e56d9-0511-41d3-9af0-ffe2ecf22e14/what-muscles-do-diamond-push-ups-work%E2%80%94and-how-do-you-do-them.jpg",
+        alt: { name: "Bench / Chair Dips (ดิปกับเก้าอี้)", cue: "วางมือบนขอบเก้าอี้ ย่อสะโพกลงจนศอกตั้งฉากแล้วดันขึ้นบีบหลังแขน", img: "https://static.nike.com/a/images/f_auto,cs_srgb/w_1536,c_limit/d11e56d9-0511-41d3-9af0-ffe2ecf22e14/what-muscles-do-diamond-push-ups-work%E2%80%94and-how-do-you-do-them.jpg" }
+      }
+    ]
+  },
+  {
+    id: 4, code: "DAY 4", title: "Pull Day", focus: "เน้นหลังกว้าง หลังหนา ไหล่หลัง และหน้าแขน", type: "upper",
+    musclesPrimary: ["lats", "upper_back", "rear_delts", "biceps"], musclesSecondary: [],
+    exercises: [
+      { id: "d4e1", name: "Close-Grip Pull-Ups / Chin-Ups", sets: 4, reps: "6–10", maxRep: 10, defaultWeight: 0, isBodyweight: true, rest: 120,
+        equip: "บาร์โหน", cue: "จับบาร์แคบกว่าช่วงไหล่ ดึงอกเข้าหาบาร์และปล่อยยืดสุดแขนทุกครั้ง เพิ่มช่วงเคลื่อนไหวปีกล่าง",
+        primary: ["lats", "biceps"], secondary: ["upper_back"],
+        img: "https://cdn.muscleandstrength.com/sites/default/files/close-grip-chin-up.jpg",
+        alt: { name: "Isometric Chin-Up Hold (โหนค้างด้านบน)", cue: "ดึงคางพ้นบาร์แล้วค้างไว้ 10–15 วิ ก่อนผ่อนลงช้าๆ 5 วิ เหมาะเมื่อแรงดึงเริ่มหมด", img: "https://cdn.muscleandstrength.com/sites/default/files/chin-ups.jpg" }
+      },
+      { id: "d4e2", name: "Bent-Over Two-Arm Dumbbell Row", sets: 4, reps: "10–15", maxRep: 15, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 12.5–15 กก./ข้าง", cue: "พับตัว 45 องศา หลังตรงไม่ค่อม ดึงดัมเบลเข้าหาเอวพร้อมบีบสะบักค้าง 1 วิ ผ่อนลงช้าๆ 3 วิ",
+        primary: ["upper_back", "lats"], secondary: ["rear_delts", "biceps"],
+        img: "https://workoutlabs.com/train/wp-content/uploads/2023/05/Two_Armed_Bent_Over_Row_M_WorkoutLabs-c.svg",
+        alt: { name: "Single-Arm Dumbbell Row (ดึงทีละข้าง)", cue: "ใช้มืออีกข้างยันเก้าอี้ ช่วยลดความล้าของหลังล่างและโฟกัสปีกหลังทีละฝั่งได้เต็มที่", img: "https://workoutlabs.com/train/wp-content/uploads/2023/05/One_Arm_Dumbbell_Row_M_WorkoutLabs_anim-c.gif" }
+      },
+      { id: "d4e3", name: "Dumbbell Pullover (ดึงข้ามศีรษะ)", sets: 3, reps: "12–15", maxRep: 15, defaultWeight: 15, isBodyweight: false, rest: 75,
+        equip: "ดัมเบล 15 กก. + โซฟา/พื้น", cue: "นอนพาดขวางโซฟาหรือนอนพื้น จับดัมเบลสองมือเหยียดแขนไปหลังศีรษะให้ลึกสุดเพื่อยืดปีกหลัง",
+        primary: ["lats"], secondary: ["chest", "triceps"],
+        img: "https://lifefitindia.com/wp-content/uploads/2025/04/Dumbbell-Pullover-Muscles-Worked.jpg",
+        alt: { name: "Active Dead Hang Scapula Pulls", cue: "ห้อยตัวบนบาร์ แขนตรง กดสะบักดึงตัวขึ้นเล็กน้อยค้าง 2 วิ เน้นปีกหลังส่วนล่าง", img: "https://media.giphy.com/media/t6G4bFfrm2buzRLAT9/giphy.gif" }
+      },
+      { id: "d4e4", name: "Bent-Over Rear Delt Flyes", sets: 3, reps: "15–20", maxRep: 20, defaultWeight: 5, isBodyweight: false, rest: 60,
+        equip: "ดัมเบล 5–7.5 กก./ข้าง", cue: "พับลำตัวเกือบขนานพื้น กางแขนออกด้านข้างตรงๆ โดยไม่ยักไหล่ เน้นหัวไหล่ด้านหลังให้หลังดูมีมิติ",
+        primary: ["rear_delts"], secondary: ["upper_back"],
+        img: "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-assets/24871101-Dumbbell-Rear-Delt-Fly-(female)_Shoulders_small.jpg",
+        alt: { name: "Seated Rear Delt Flyes (นั่งก้มกางแขน)", cue: "นั่งขอบเก้าอี้ พับตัวแนบหน้าตักแล้วกางแขนออกด้านข้าง ช่วยล็อกหลังล่างไม่ให้เหวี่ยง", img: "https://pump-app.s3.eu-west-2.amazonaws.com/exercise-assets/24871101-Dumbbell-Rear-Delt-Fly-(female)_Shoulders_small.jpg" }
+      },
+      { id: "d4e5", name: "Seated Supinated Dumbbell Curls", sets: 3, reps: "10–14/ข้าง", maxRep: 14, defaultWeight: 10, isBodyweight: false, rest: 60,
+        equip: "ดัมเบล 7.5–10 กก./ข้าง", cue: "นั่งตัวตรงบนเก้าอี้ พับแขนหงายฝ่ามือขึ้นพร้อมบิดนิ้วก้อยให้สูงขึ้นเล็กน้อย ผ่อนลงช้าๆ 3 วิ",
+        primary: ["biceps"], secondary: [],
+        img: "https://app-media.fitbod.me/v2/303/images/landscape/0_960x540.jpg",
+        alt: { name: "Concentration Curl (นั่งยันศอกกับต้นขา)", cue: "วางหลังศอกแนบต้นขาด้านใน ล็อกแขนนิ่งแล้วพับขึ้นบีบหน้าแขนสูงสุด ตัดแรงเหวี่ยง 100%", img: "https://app-media.fitbod.me/v2/303/images/landscape/0_960x540.jpg" }
+      }
+    ]
+  },
+  {
+    id: 5, code: "DAY 5", title: "Lower Body B + Core", focus: "เน้นหลังขา (Hamstrings) + ก้น + ท้องล่าง", type: "lower",
+    musclesPrimary: ["hamstrings", "glutes", "abs"], musclesSecondary: ["quads"],
+    exercises: [
+      { id: "d5e1", name: "Single-Leg Romanian Deadlift", sets: 4, reps: "8–12/ข้าง", maxRep: 12, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 15 กก. (มือตรงข้าม)", cue: "ถือดัมเบลมือตรงข้ามขาหลัก (อีกมือแตะผนังเบาๆ ช่วยทรงตัว) พับสะโพกเหยียดขาหลังตรงจนตึงหลังขา",
+        primary: ["hamstrings", "glutes"], secondary: ["abs"],
+        img: "https://dumbbellsdirect.com/cdn/shop/articles/Single-Leg_Romanian_Deadlift__Balance_Strength_Glute_Activation_34f00dd0-4147-42b9-9ba0-8ff0bb6e2cf8_1294x630.jpg?v=1786522983",
+        alt: { name: "Staggered-Stance RDL (วางปลายเท้าหลัง)", cue: "วางปลายเท้าหลังแตะพื้นช่วยทรงตัว ทำให้ถือดัมเบลได้พร้อมกัน 2 ข้าง (รวม 30 กก.)", img: "https://s3assets.skimble.com/assets/2363782/image_iphone.jpg" }
+      },
+      { id: "d5e2", name: "Deficit Dumbbell Reverse Lunge", sets: 3, reps: "10–12/ข้าง", maxRep: 12, defaultWeight: 15, isBodyweight: false, rest: 90,
+        equip: "ดัมเบล 12.5–15 กก./ข้าง", cue: "ยืนเท้าหน้าบนแผ่นรอง 1–2 นิ้ว ก้าวถอยหลังยาวๆ ย่อเข่าหลังเกือบแตะพื้น โน้มตัวหน้าเล็กน้อยเน้นก้น",
+        primary: ["glutes", "quads"], secondary: ["hamstrings"],
+        img: "https://lifefitindia.com/wp-content/uploads/editor/dumbbell-lunge-variations-forward-reverse-walking.webp",
+        alt: { name: "Dumbbell Step-Ups (ก้าวขึ้นเก้าอี้)", cue: "ก้าวเท้าขึ้นเก้าอี้แข็งแรงโดยใช้แรงถีบจากขาบนล้วนๆ ไม่ส่งแรงจากขาหลัง", img: "https://app-media.fitbod.me/v2/549/images/landscape/0_960x540.jpg" }
+      },
+      { id: "d5e3", name: "Single-Leg Glute Bridge", sets: 3, reps: "12–15/ข้าง", maxRep: 15, defaultWeight: 15, isBodyweight: false, rest: 75,
+        equip: "ดัมเบล 15 กก.", cue: "นอนหงายวางดัมเบลบนหน้าตักฝั่งขาหลัก ยกขาอีกข้างลอย ดันสะโพกขึ้นสุดบีบก้นค้าง 1–2 วิ",
+        primary: ["glutes"], secondary: ["hamstrings"],
+        img: "https://cdn.motra.com/exercise-assets/3144a37c94/thumbnailOriginal.jpg",
+        alt: { name: "Frog Pumps (ดันสะโพกประกบฝ่าเท้า)", cue: "นอนหงายประกบฝ่าเท้าแบะเข่าออก วางดัมเบล 15 กก. บนสะโพกแล้วดันบีบก้นถี่ๆ 20–25 ครั้ง", img: "https://redefiningstrength.com/wp-content/uploads/2014/02/glute-bridge-variations.jpg" }
+      },
+      { id: "d5e4", name: "Ab Wheel Rollout (Pause 2 วิ)", sets: 3, reps: "8–10", maxRep: 10, defaultWeight: 0, isBodyweight: true, rest: 90,
+        equip: "ลูกกลิ้งหน้าท้อง", cue: "กลิ้งออกไปจนสุดระยะที่หลังไม่แอ่น แล้วหยุดค้างนิ่ง 2 วินาที ก่อนเกร็งหน้าท้องดึงตัวกลับ",
+        primary: ["abs"], secondary: ["lats"],
+        img: "https://fiteducation.edu.au/wp-content/uploads/2021/07/Ab-Roller-2-1.jpg.webp",
+        alt: { name: "RKC Plank (แพลงก์เกร็งสูงสุด)", cue: "แพลงก์วางศอก เกร็งก้นและดึงศอกเข้าหาปลายเท้า (แบบไม่อยู่กับที่) ค้าง 25–35 วิ", img: "https://fiteducation.edu.au/wp-content/uploads/2021/07/Ab-Roller-2-1.jpg.webp" }
+      },
+      { id: "d5e5", name: "Hanging Knee / Leg Raises", sets: 3, reps: "10–15", maxRep: 15, defaultWeight: 0, isBodyweight: true, rest: 60,
+        equip: "บาร์โหน", cue: "โหนบาร์ตัวนิ่ง ม้วนก้นกบและเชิงกรานยกเข่าขึ้นหาอกโดยไม่เหวี่ยงตัว โฟกัสหน้าท้องส่วนล่าง",
+        primary: ["abs"], secondary: [],
+        img: "https://cdn.motra.com/exercise-assets/d0d6eba088/thumbnailOriginal.jpg",
+        alt: { name: "Lying Reverse Crunch (นอนม้วนสะโพก)", cue: "นอนหงายจับขอบโซฟาเหนือหัว ม้วนสะโพกยกก้นลอยจากพื้นช้าๆ เน้นหน้าท้องล่างโดยไม่ล้ามือ", img: "https://cdn.motra.com/exercise-assets/d0d6eba088/thumbnailOriginal.jpg" }
+      }
+    ]
+  }
+];
+
+/* ==================== STORAGE & STATE ==================== */
+const STORE_KEY = "lean5d_pro_state_v2";
+const defaultState = () => ({
+  mode: "normal",
+  settings: { voice: true, beep: true },
+  history: [], // { date, dayId, title, durationSec, sets, volume, musclesPrimary, musclesSecondary }
+  exerciseBest: {}, // exId: { weight, reps, rir, tech, date }
+  bodyLogs: [{ date: todayStr(), weight: 66, bf: 15, waist: 76 }],
+  nutrition: {}, // date: { protein: 0, creatine: false, water: 0 }
+  activeSession: null
+});
+
+function todayStr(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+let state = loadState();
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed);
+  } catch (e) { return defaultState(); }
+}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+/* ==================== PWA ICON & MANIFEST + WAKE LOCK ==================== */
+(function initPWA() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, "#0b1117"); g.addColorStop(1, "#0f2922");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = "#10b981"; ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.arc(256, 256, 195, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#10b981"; ctx.font = "900 156px -apple-system, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("5D", 256, 225);
+    ctx.fillStyle = "#f8fafc"; ctx.font = "800 62px -apple-system, sans-serif";
+    ctx.fillText("LEAN", 256, 338);
+    const iconUrl = c.toDataURL("image/png");
+    document.getElementById("apple-touch-icon").href = iconUrl;
+    const manifest = {
+      name: "Lean 5D Pro — iOS Workout Player",
+      short_name: "Lean 5D Pro",
+      display: "standalone",
+      background_color: "#090c10",
+      theme_color: "#090c10",
+      icons: [{ src: iconUrl, sizes: "512x512", type: "image/png" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    document.getElementById("web-manifest").href = URL.createObjectURL(blob);
+  } catch (e) {}
+})();
+
+let wakeLockObj = null;
+async function requestWakeLock() {
+  if ("wakeLock" in navigator) {
+    try {
+      wakeLockObj = await navigator.wakeLock.request("screen");
+      const el = document.getElementById("wakelock-status");
+      if (el) el.textContent = "กำลังล็อกหน้าจอไม่ให้ดับขณะฝึกซ้อม";
+    } catch (e) {}
+  }
+}
+function releaseWakeLock() {
+  if (wakeLockObj) { try { wakeLockObj.release(); } catch (e) {} wakeLockObj = null; }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.getElementById("player-overlay").classList.contains("open")) {
+    requestWakeLock();
+  }
+});
+
+/* ==================== AUDIO & THAI VOICE ==================== */
+let audioCtx = null;
+function playBeep(freq = 880, dur = 0.12, vol = 0.15) {
+  if (!state.settings.beep) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function speakThai(text) {
+  if (!state.settings.voice || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "th-TH"; u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ==================== INTERACTIVE MUSCLE MAP SVG ==================== */
+function renderMuscleMapSVG(primary = [], secondary = [], large = false) {
+  const cls = (...ms) => ms.some(m => primary.includes(m)) ? "m-base m-primary" : (ms.some(m => secondary.includes(m)) ? "m-base m-secondary" : "m-base");
+  const sz = large ? "muscle-svg lg" : "muscle-svg";
+  return `
+    <div class="muscle-map-wrap">
+      <!-- FRONT -->
+      <svg class="${sz}" viewBox="0 0 100 175" aria-label="Front muscles">
+        <text x="50" y="11" fill="#64748b" font-size="9" text-anchor="middle" font-weight="700">ด้านหน้า</text>
+        <circle cx="50" cy="25" r="9" class="m-outline"/>
+        <rect x="46" y="34" width="8" height="6" class="m-outline"/>
+        <!-- Shoulders -->
+        <ellipse cx="29" cy="46" rx="7" ry="8" class="${cls('front_delts','side_delts')}"/>
+        <ellipse cx="71" cy="46" rx="7" ry="8" class="${cls('front_delts','side_delts')}"/>
+        <!-- Chest -->
+        <path d="M35 42 Q50 40 49 58 L35 58 Z" class="${cls('chest')}"/>
+        <path d="M65 42 Q50 40 51 58 L65 58 Z" class="${cls('chest')}"/>
+        <!-- Biceps -->
+        <rect x="21" y="54" width="8" height="22" rx="4" class="${cls('biceps')}"/>
+        <rect x="71" y="54" width="8" height="22" rx="4" class="${cls('biceps')}"/>
+        <!-- Forearms -->
+        <rect x="19" y="77" width="7" height="22" rx="3" class="m-outline"/>
+        <rect x="74" y="77" width="7" height="22" rx="3" class="m-outline"/>
+        <!-- Abs -->
+        <rect x="40" y="60" width="20" height="28" rx="4" class="${cls('abs')}"/>
+        <!-- Quads -->
+        <path d="M36 92 L49 92 L47 132 L35 130 Z" class="${cls('quads')}"/>
+        <path d="M51 92 L64 92 L65 130 L53 132 Z" class="${cls('quads')}"/>
+        <!-- Lower legs -->
+        <rect x="37" y="134" width="9" height="32" rx="4" class="${cls('calves')}"/>
+        <rect x="54" y="134" width="9" height="32" rx="4" class="${cls('calves')}"/>
+      </svg>
+      <!-- BACK -->
+      <svg class="${sz}" viewBox="0 0 100 175" aria-label="Back muscles">
+        <text x="50" y="11" fill="#64748b" font-size="9" text-anchor="middle" font-weight="700">ด้านหลัง</text>
+        <circle cx="50" cy="25" r="9" class="m-outline"/>
+        <!-- Upper Back & Rear Delts -->
+        <path d="M35 40 L65 40 L60 58 L40 58 Z" class="${cls('upper_back')}"/>
+        <ellipse cx="29" cy="46" rx="7" ry="8" class="${cls('rear_delts')}"/>
+        <ellipse cx="71" cy="46" rx="7" ry="8" class="${cls('rear_delts')}"/>
+        <!-- Lats -->
+        <path d="M34 52 L48 59 L45 80 L36 74 Z" class="${cls('lats')}"/>
+        <path d="M66 52 L52 59 L55 80 L64 74 Z" class="${cls('lats')}"/>
+        <!-- Triceps -->
+        <rect x="21" y="54" width="8" height="22" rx="4" class="${cls('triceps')}"/>
+        <rect x="71" y="54" width="8" height="22" rx="4" class="${cls('triceps')}"/>
+        <rect x="19" y="77" width="7" height="22" rx="3" class="m-outline"/>
+        <rect x="74" y="77" width="7" height="22" rx="3" class="m-outline"/>
+        <!-- Glutes -->
+        <ellipse cx="43" cy="91" rx="9" ry="10" class="${cls('glutes')}"/>
+        <ellipse cx="57" cy="91" rx="9" ry="10" class="${cls('glutes')}"/>
+        <!-- Hamstrings -->
+        <path d="M36 101 L48 101 L47 132 L36 130 Z" class="${cls('hamstrings')}"/>
+        <path d="M52 101 L64 101 L64 130 L53 132 Z" class="${cls('hamstrings')}"/>
+        <!-- Calves -->
+        <ellipse cx="41" cy="147" rx="5.5" ry="13" class="${cls('calves')}"/>
+        <ellipse cx="59" cy="147" rx="5.5" ry="13" class="${cls('calves')}"/>
+      </svg>
+    </div>`;
+}
+
+/* ==================== UI RENDERING: HOME / TABS ==================== */
+function switchTab(tab) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + tab).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if (tab === "stats") renderStats();
+  if (tab === "nutrition") renderNutrition();
+  if (tab === "settings") renderSettings();
+  if (tab === "workout") renderHome();
+}
+
+function setMode(m) {
+  state.mode = m;
+  saveState();
+  document.getElementById("mode-normal").classList.toggle("active", m === "normal");
+  document.getElementById("mode-express").classList.toggle("active", m === "express");
+  renderHome();
+  showToast(m === "express" ? "เปิดโหมดเร่งด่วน (~35 นาที)" : "เปิดโหมดปกติ (~45 นาที)");
+}
+
+function getEffectiveSets(ex) {
+  return state.mode === "express" ? Math.max(2, ex.sets - 1) : ex.sets;
+}
+function getEffectiveRest(ex) {
+  return state.mode === "express" ? Math.max(45, ex.rest - 20) : ex.rest;
+}
+
+function calcStreak() {
+  const dates = [...new Set(state.history.map(h => h.date))].sort().reverse();
+  if (!dates.length) return 0;
+  const startOffset = dates[0] === todayStr() ? 0 : (dates[0] === todayStr(-1) ? 1 : -1);
+  if (startOffset === -1) return 0;
+  let streak = 0;
+  for (let i = startOffset; i < 90; i++) {
+    if (dates.includes(todayStr(-i))) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function getLatestWeight() {
+  if (!state.bodyLogs.length) return 66;
+  return Number(state.bodyLogs[state.bodyLogs.length - 1].weight) || 66;
+}
+
+function renderHome() {
+  const latestW = getLatestWeight();
+  document.getElementById("header-sub").textContent = `176 ซม. • ${latestW} กก. • ดัมเบลสูงสุด 15 กก.`;
+  document.getElementById("streak-pill").textContent = `🔥 ${calcStreak()} วัน`;
+  document.getElementById("mode-normal").classList.toggle("active", state.mode === "normal");
+  document.getElementById("mode-express").classList.toggle("active", state.mode === "express");
+
+  // Resume Banner
+  const resEl = document.getElementById("resume-container");
+  if (state.activeSession) {
+    const d = WORKOUT_DAYS.find(x => x.id === state.activeSession.dayId);
+    resEl.innerHTML = `
+      <div class="resume-banner">
+        <div>
+          <div style="font-size:12px; color:#6ee7b7; font-weight:700;">กำลังฝึกค้างไว้</div>
+          <div style="font-weight:800; font-size:15px;">${d.code}: ${d.title}</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="resumeWorkout()">▶ เล่นต่อ</button>
+          <button class="btn btn-ghost btn-sm" onclick="discardSession()">ล้าง</button>
+        </div>
+      </div>`;
+  } else {
+    resEl.innerHTML = "";
+  }
+
+  const completedThisWeek = new Set(
+    state.history.filter(h => (Date.now() - new Date(h.date).getTime()) < 7 * 86400000).map(h => h.dayId)
+  );
+
+  const cont = document.getElementById("days-container");
+  cont.innerHTML = WORKOUT_DAYS.map(day => {
+    const done = completedThisWeek.has(day.id);
+    const totalSets = day.exercises.reduce((s, e) => s + getEffectiveSets(e), 0);
+    const warms = day.type === "upper" ? WARMUP_UPPER : WARMUP_LOWER;
+    const cools = day.type === "upper" ? COOLDOWN_UPPER : COOLDOWN_LOWER;
+
+    return `
+      <div class="card day-card ${done ? 'completed' : ''}">
+        <div class="day-top">
+          <div style="flex:1; min-width:0;">
+            <div class="day-num">${day.code} ${done ? '• ✅ ครบสัปดาห์นี้แล้ว' : ''}</div>
+            <div class="day-title">${day.title}</div>
+            <div class="subtext">${day.focus}</div>
+            <div class="day-meta">
+              <span class="pill">🔥 วอร์ม ${warms.length} ท่า</span>
+              <span class="pill blue">🏋️ ${day.exercises.length} ท่า (${totalSets} เซต)</span>
+              <span class="pill">🧘 ยืด ${cools.length} ท่า</span>
+            </div>
+          </div>
+          <div style="flex-shrink:0;">
+            ${renderMuscleMapSVG(day.musclesPrimary, day.musclesSecondary, false)}
+          </div>
+        </div>
+
+        <div class="day-actions">
+          <button class="btn btn-primary" style="flex:1;" onclick="startWorkout(${day.id})">▶ เริ่มเล่นทันที</button>
+          <button class="btn" onclick="toggleDayPreview(${day.id}, this)">ดูท่าทั้งหมด ▾</button>
+        </div>
+
+        <div class="preview-list" id="preview-${day.id}">
+          <div class="phase-label warm">🔥 1. ก่อนออกกำลังกาย (Warm-Up)</div>
+          ${warms.map(w => `
+            <div class="preview-item">
+              <img class="preview-thumb" src="${w.img}" alt="${w.name}" onerror="imgFallback(this, '${escapeQuote(w.name)}')" onclick="openImgModal(this.src, '${escapeQuote(w.name)}')" />
+              <div class="preview-info">
+                <div class="preview-name">${w.name}</div>
+                <div class="preview-sub">${w.duration} วินาที ${w.bilateral ? '• 🔄 มีสลับข้าง' : ''}</div>
+              </div>
+            </div>`).join("")}
+
+          <div class="phase-label">🏋️ 2. ท่าฝึกหลัก (Main Workout)</div>
+          ${day.exercises.map(ex => `
+            <div class="preview-item">
+              <img class="preview-thumb" src="${ex.img}" alt="${ex.name}" onerror="imgFallback(this, '${escapeQuote(ex.name)}')" onclick="openImgModal(this.src, '${escapeQuote(ex.name)}')" />
+              <div class="preview-info">
+                <div class="preview-name">${ex.name}</div>
+                <div class="preview-sub">${getEffectiveSets(ex)} เซต x ${ex.reps} • พัก ${getEffectiveRest(ex)} วิ • ${ex.equip}</div>
+              </div>
+            </div>`).join("")}
+
+          <div class="phase-label cool">🧘 3. หลังออกกำลังกาย (Cool-Down)</div>
+          ${cools.map(c => `
+            <div class="preview-item">
+              <img class="preview-thumb" src="${c.img}" alt="${c.name}" onerror="imgFallback(this, '${escapeQuote(c.name)}')" onclick="openImgModal(this.src, '${escapeQuote(c.name)}')" />
+              <div class="preview-info">
+                <div class="preview-name">${c.name}</div>
+                <div class="preview-sub">${c.duration} วินาที ${c.bilateral ? '• 🔄 มีสลับข้าง' : ''}</div>
+              </div>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function escapeQuote(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
+function toggleDayPreview(id, btn) {
+  const el = document.getElementById("preview-" + id);
+  const open = el.classList.toggle("open");
+  btn.textContent = open ? "ซ่อนรายการ ▴" : "ดูท่าทั้งหมด ▾";
+}
+
+/* ==================== WORKOUT PLAYER ENGINE ==================== */
+let session = null;
+let elapsedInterval = null;
+let countdownInterval = null;
+let tempoInterval = null;
+let breathInterval = null;
+
+function startWorkout(dayId) {
+  const day = WORKOUT_DAYS.find(d => d.id === dayId);
+  session = {
+    dayId,
+    phase: "warmup", // warmup | main | rest | cooldown | summary
+    idx: 0,
+    setNum: 1,
+    startedAt: Date.now(),
+    totalSetsDone: 0,
+    totalVolume: 0,
+    swapped: {}, // exIndex: boolean
+    selectedTech: {}, // exIndex: string
+    timerEndAt: null,
+    timerPausedRem: null,
+    switchedMid: false,
+    nextAfterRest: null,
+    currentWeight: null,
+    currentReps: null,
+    currentRir: 2
+  };
+  state.activeSession = session;
+  saveState();
+  openPlayer();
+  startTimedStep();
+}
+
+function resumeWorkout() {
+  if (!state.activeSession) return;
+  session = state.activeSession;
+  openPlayer();
+  if (session.phase === "warmup" || session.phase === "cooldown") {
+    if (!session.timerEndAt && !session.timerPausedRem) startTimedStep();
+    else { renderPlayer(); runTimedLoop(); }
+  } else if (session.phase === "rest") {
+    renderPlayer(); runRestLoop();
+  } else {
+    renderPlayer();
+  }
+}
+
+function discardSession() {
+  state.activeSession = null;
+  session = null;
+  saveState();
+  renderHome();
+}
+
+function openPlayer() {
+  document.getElementById("player-overlay").classList.add("open");
+  requestWakeLock();
+  clearInterval(elapsedInterval);
+  elapsedInterval = setInterval(updateElapsedHeader, 1000);
+  updateElapsedHeader();
+}
+
+function minimizePlayer() {
+  stopAllSubTimers();
+  saveState();
+  document.getElementById("player-overlay").classList.remove("open");
+  releaseWakeLock();
+  renderHome();
+}
+
+function abortWorkout() {
+  if (!confirm("ต้องการยกเลิกการฝึกซ้อมรอบนี้หรือไม่?")) return;
+  stopAllSubTimers();
+  state.activeSession = null;
+  session = null;
+  saveState();
+  document.getElementById("player-overlay").classList.remove("open");
+  releaseWakeLock();
+  renderHome();
+}
+
+function stopAllSubTimers() {
+  clearInterval(countdownInterval);
+  clearInterval(tempoInterval);
+  clearInterval(breathInterval);
+  tempoState.running = false;
+}
+
+function updateElapsedHeader() {
+  if (!session) return;
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  const sec = Math.floor((Date.now() - session.startedAt) / 1000);
+  const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+  const ss = String(sec % 60).padStart(2, "0");
+  document.getElementById("pl-header-title").textContent = `${day.code}: ${day.title}`;
+  document.getElementById("pl-header-sub").textContent = `⏱️ ${mm}:${ss} • ${phaseThai(session.phase)}`;
+}
+
+function phaseThai(p) {
+  return { warmup: "วอร์มอัพ", main: "ฝึกกล้ามเนื้อ", rest: "พักระหว่างเซต", cooldown: "คูลดาวน์ยืดเหยียด", summary: "สรุปผล" }[p] || "";
+}
+
+function calcProgressPct() {
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  const wLen = 4, cLen = 4, mSets = day.exercises.reduce((s, e) => s + getEffectiveSets(e), 0);
+  const total = wLen + mSets + cLen;
+  let done = 0;
+  if (session.phase === "warmup") done = session.idx;
+  else if (session.phase === "main" || session.phase === "rest") done = wLen + session.totalSetsDone;
+  else if (session.phase === "cooldown") done = wLen + mSets + session.idx;
+  else done = total;
+  return Math.min(100, Math.round((done / total) * 100));
+}
+
+/* ---------- TIMED STEPS: WARMUP & COOLDOWN ---------- */
+function getCurrentTimedList() {
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  if (session.phase === "warmup") return day.type === "upper" ? WARMUP_UPPER : WARMUP_LOWER;
+  return day.type === "upper" ? COOLDOWN_UPPER : COOLDOWN_LOWER;
+}
+
+function startTimedStep() {
+  stopAllSubTimers();
+  const list = getCurrentTimedList();
+  const item = list[session.idx];
+  session.timerEndAt = Date.now() + item.duration * 1000;
+  session.timerPausedRem = null;
+  session.switchedMid = false;
+  saveState();
+  renderPlayer();
+  speakThai(`${session.phase === 'warmup' ? 'ท่าวอร์มอัพ' : 'ท่ายืดเหยียด'} ${item.name.split('(')[0]}`);
+  runTimedLoop();
+}
+
+function runTimedLoop() {
+  clearInterval(countdownInterval);
+  const list = getCurrentTimedList();
+  const item = list[session.idx];
+  const halfMs = (item.duration * 1000) / 2;
+
+  countdownInterval = setInterval(() => {
+    if (!session || session.timerPausedRem !== null) return;
+    const remMs = Math.max(0, session.timerEndAt - Date.now());
+    const remSec = Math.ceil(remMs / 1000);
+    const clockEl = document.getElementById("timed-clock");
+    if (clockEl) clockEl.textContent = formatSec(remSec);
+
+    if (item.bilateral && !session.switchedMid && remMs <= halfMs && remMs > 0) {
+      session.switchedMid = true;
+      const b = document.getElementById("switch-banner");
+      if (b) b.classList.add("show");
+      playBeep(740, 0.25, 0.22);
+      speakThai("สลับข้างครับ");
+    }
+
+    if (remSec <= 3 && remSec > 0) playBeep(660, 0.08, 0.12);
+    if (remMs <= 0) {
+      clearInterval(countdownInterval);
+      playBeep(1040, 0.25, 0.2);
+      nextTimedStep();
+    }
+  }, 250);
+}
+
+function togglePauseTimed() {
+  if (session.timerPausedRem === null) {
+    session.timerPausedRem = Math.max(0, session.timerEndAt - Date.now());
+    session.timerEndAt = null;
+  } else {
+    session.timerEndAt = Date.now() + session.timerPausedRem;
+    session.timerPausedRem = null;
+  }
+  saveState();
+  renderPlayer();
+}
+
+function addTimedSeconds(sec) {
+  if (session.timerPausedRem !== null) session.timerPausedRem += sec * 1000;
+  else session.timerEndAt += sec * 1000;
+  renderPlayer();
+}
+
+function prevTimedStep() {
+  if (session.idx > 0) { session.idx--; startTimedStep(); }
+}
+
+function nextTimedStep() {
+  stopAllSubTimers();
+  const list = getCurrentTimedList();
+  if (session.idx < list.length - 1) {
+    session.idx++;
+    startTimedStep();
+  } else if (session.phase === "warmup") {
+    session.phase = "main";
+    session.idx = 0;
+    session.setNum = 1;
+    initMainInputs();
+    saveState();
+    renderPlayer();
+    const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+    speakThai(`เริ่มท่าหลักท่าแรก ${day.exercises[0].name}`);
+  } else {
+    finishWorkout();
+  }
+}
+
+/* ---------- MAIN EXERCISE & TEMPO RING ---------- */
+let tempoState = { running: false, phase: 0, secLeft: 3, repsCount: 0 };
+// phases: 0 = ผ่อนลง 3 วิ, 1 = ค้างยืด 1 วิ, 2 = ดัน/ดึงขึ้น 1 วิ
+
+function getCurrentExercise() {
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  const base = day.exercises[session.idx];
+  if (session.swapped[session.idx] && base.alt) {
+    return Object.assign({}, base, { name: base.alt.name, cue: base.alt.cue, img: base.alt.img, isAlt: true });
+  }
+  return base;
+}
+
+function initMainInputs() {
+  const ex = getCurrentExercise();
+  const prev = state.exerciseBest[ex.id];
+  session.currentWeight = prev ? prev.weight : ex.defaultWeight;
+  session.currentReps = prev ? prev.reps : ex.maxRep;
+  session.currentRir = prev ? (prev.rir ?? 2) : 2;
+  tempoState = { running: false, phase: 0, secLeft: 3, repsCount: 0 };
+}
+
+function swapCurrentExercise() {
+  session.swapped[session.idx] = !session.swapped[session.idx];
+  saveState();
+  renderPlayer();
+  showToast(session.swapped[session.idx] ? "สลับเป็นท่าทดแทนแล้ว" : "กลับเป็นท่าหลักเดิม");
+}
+
+function adjustVal(field, delta) {
+  if (field === "weight") {
+    session.currentWeight = Math.max(0, Math.min(30, Number((Number(session.currentWeight) + delta).toFixed(1))));
+  } else {
+    session.currentReps = Math.max(1, Number(session.currentReps) + delta);
+  }
+  renderPlayer();
+}
+
+function setRir(val) { session.currentRir = val; renderPlayer(); }
+function setTech(t) { session.selectedTech[session.idx] = t; renderPlayer(); }
+
+function toggleTempo() {
+  if (tempoState.running) {
+    clearInterval(tempoInterval);
+    tempoState.running = false;
+    updateTempoUI();
+    return;
+  }
+  tempoState.running = true;
+  tempoState.phase = 0;
+  tempoState.secLeft = 3;
+  playBeep(520, 0.08, 0.12);
+  updateTempoUI();
+
+  clearInterval(tempoInterval);
+  tempoInterval = setInterval(() => {
+    tempoState.secLeft--;
+    if (tempoState.secLeft <= 0) {
+      tempoState.phase = (tempoState.phase + 1) % 3;
+      if (tempoState.phase === 0) {
+        tempoState.secLeft = 3;
+        tempoState.repsCount++;
+        playBeep(920, 0.12, 0.16);
+      } else if (tempoState.phase === 1) {
+        tempoState.secLeft = 1;
+        playBeep(620, 0.07, 0.1);
+      } else {
+        tempoState.secLeft = 1;
+        playBeep(760, 0.09, 0.14);
+      }
+    } else {
+      playBeep(440, 0.05, 0.08);
+    }
+    updateTempoUI();
+  }, 1000);
+}
+
+function updateTempoUI() {
+  const secEl = document.getElementById("tempo-sec");
+  const lblEl = document.getElementById("tempo-lbl");
+  const repEl = document.getElementById("tempo-reps");
+  const btnEl = document.getElementById("tempo-btn");
+  const arcEl = document.getElementById("tempo-arc");
+  if (!secEl) return;
+
+  const labels = ["ผ่อนลง", "ค้างยืด", "ดัน/ดึง"];
+  const colors = ["#38bdf8", "#f59e0b", "#10b981"];
+  const totals = [3, 1, 1];
+  const pct = tempoState.running ? (tempoState.secLeft / totals[tempoState.phase]) : 1;
+  const circ = 2 * Math.PI * 32;
+
+  secEl.textContent = tempoState.running ? tempoState.secLeft : "3-1-1";
+  lblEl.textContent = tempoState.running ? labels[tempoState.phase] : "พร้อมนำ";
+  arcEl.style.stroke = tempoState.running ? colors[tempoState.phase] : "#334155";
+  arcEl.style.strokeDashoffset = circ * (1 - pct);
+  repEl.textContent = `นับแล้ว ${tempoState.repsCount} ครั้ง`;
+  btnEl.textContent = tempoState.running ? "⏸ หยุดคุมจังหวะ" : "▶ เปิดนำจังหวะ 3-1-1";
+}
+
+function completeSet() {
+  stopAllSubTimers();
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  const ex = getCurrentExercise();
+  const totalSets = getEffectiveSets(ex);
+
+  const w = Number(document.getElementById("pl-weight-in")?.value ?? session.currentWeight) || 0;
+  const r = Number(document.getElementById("pl-reps-in")?.value ?? session.currentReps) || 1;
+  const tech = session.selectedTech[session.idx] || "ปกติ";
+
+  session.totalSetsDone++;
+  // Volume: bodyweight counts 55% of bodyweight approx for display motivation, or dumbbell weight * reps
+  const effWeight = ex.isBodyweight ? Math.round(getLatestWeight() * 0.65) : w;
+  session.totalVolume += Math.round(effWeight * r);
+
+  // Save Exercise Best
+  state.exerciseBest[ex.id] = { weight: w, reps: r, rir: session.currentRir, tech, date: todayStr() };
+
+  // Determine next step
+  let nextStep = null;
+  if (session.setNum < totalSets) {
+    nextStep = { phase: "main", idx: session.idx, setNum: session.setNum + 1 };
+  } else if (session.idx < day.exercises.length - 1) {
+    nextStep = { phase: "main", idx: session.idx + 1, setNum: 1 };
+  } else {
+    // Finished all main exercises -> go directly to Cooldown!
+    session.phase = "cooldown";
+    session.idx = 0;
+    saveState();
+    playBeep(1040, 0.2, 0.2);
+    speakThai("ยอดเยี่ยมมาก ครบทุกท่าหลักแล้ว เข้าสู่ช่วงคูลดาวน์ยืดเหยียดครับ");
+    startTimedStep();
+    return;
+  }
+
+  // Trigger Smart Rest Timer
+  let restSec = getEffectiveRest(ex);
+  if (tech === "พัก 60 วิ") restSec = 60;
+  session.phase = "rest";
+  session.nextAfterRest = nextStep;
+  session.timerEndAt = Date.now() + restSec * 1000;
+  session.timerPausedRem = null;
+  saveState();
+  playBeep(880, 0.16, 0.18);
+  speakThai(`พัก ${restSec} วินาทีครับ`);
+  renderPlayer();
+  runRestLoop();
+}
+
+/* ---------- SMART REST TIMER + BREATHING ---------- */
+function runRestLoop() {
+  clearInterval(countdownInterval);
+  clearInterval(breathInterval);
+
+  let inhale = true;
+  const tickBreath = () => {
+    const bc = document.getElementById("breath-circle");
+    if (!bc) return;
+    bc.classList.toggle("inhale", inhale);
+    bc.classList.toggle("exhale", !inhale);
+    bc.textContent = inhale ? "หายใจเข้า 4 วิ" : "หายใจออก 4 วิ";
+    inhale = !inhale;
+  };
+  setTimeout(tickBreath, 80);
+  breathInterval = setInterval(tickBreath, 4000);
+
+  let lastSpoken = -1;
+  countdownInterval = setInterval(() => {
+    if (!session) return;
+    const remMs = Math.max(0, session.timerEndAt - Date.now());
+    const remSec = Math.ceil(remMs / 1000);
+    const el = document.getElementById("rest-clock");
+    if (el) el.textContent = formatSec(remSec);
+
+    if (remSec <= 3 && remSec > 0 && remSec !== lastSpoken) {
+      lastSpoken = remSec;
+      playBeep(700 + (3 - remSec) * 120, 0.1, 0.18);
+    }
+    if (remMs <= 0) {
+      clearInterval(countdownInterval);
+      clearInterval(breathInterval);
+      playBeep(1100, 0.28, 0.24);
+      speakThai("หมดเวลาพัก ลุยเซตต่อไปเลยครับ");
+      finishRest();
+    }
+  }, 200);
+}
+
+function adjustRest(deltaSec) {
+  session.timerEndAt = Math.max(Date.now() + 1000, session.timerEndAt + deltaSec * 1000);
+  saveState();
+  const el = document.getElementById("rest-clock");
+  if (el) el.textContent = formatSec(Math.ceil((session.timerEndAt - Date.now()) / 1000));
+}
+
+function finishRest() {
+  stopAllSubTimers();
+  const nxt = session.nextAfterRest;
+  const changedEx = nxt.idx !== session.idx;
+  session.phase = nxt.phase;
+  session.idx = nxt.idx;
+  session.setNum = nxt.setNum;
+  if (changedEx) initMainInputs();
+  else tempoState = { running: false, phase: 0, secLeft: 3, repsCount: 0 };
+  saveState();
+  renderPlayer();
+}
+
+/* ---------- FINISH WORKOUT & SUMMARY ---------- */
+function finishWorkout() {
+  stopAllSubTimers();
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+  const durationSec = Math.max(60, Math.floor((Date.now() - session.startedAt) / 1000));
+
+  state.history.push({
+    date: todayStr(),
+    dayId: day.id,
+    title: `${day.code}: ${day.title}`,
+    durationSec,
+    sets: session.totalSetsDone,
+    volume: session.totalVolume,
+    musclesPrimary: day.musclesPrimary,
+    musclesSecondary: day.musclesSecondary
+  });
+  session.phase = "summary";
+  session.finalDuration = durationSec;
+  state.activeSession = null;
+  saveState();
+  playBeep(1046, 0.18, 0.2);
+  setTimeout(() => playBeep(1318, 0.3, 0.22), 180);
+  speakThai("ฝึกซ้อมเสร็จสมบูรณ์ ยอดเยี่ยมมากครับ อย่าลืมทานโปรตีนและดื่มน้ำนะครับ");
+  renderPlayer();
+}
+
+function closeSummary() {
+  stopAllSubTimers();
+  session = null;
+  document.getElementById("player-overlay").classList.remove("open");
+  releaseWakeLock();
+  renderHome();
+  showToast("บันทึกสถิติเรียบร้อยแล้ว! 🎉");
+}
+
+function formatSec(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/* ==================== RENDER PLAYER BODY ==================== */
+function renderPlayer() {
+  document.getElementById("pl-progress").style.width = calcProgressPct() + "%";
+  updateElapsedHeader();
+  const body = document.getElementById("player-body");
+  const day = WORKOUT_DAYS.find(d => d.id === session.dayId);
+
+  /* --- WARMUP / COOLDOWN --- */
+  if (session.phase === "warmup" || session.phase === "cooldown") {
+    const list = getCurrentTimedList();
+    const item = list[session.idx];
+    const isWarm = session.phase === "warmup";
+    const remMs = session.timerPausedRem !== null ? session.timerPausedRem : Math.max(0, session.timerEndAt - Date.now());
+    const remSec = Math.ceil(remMs / 1000);
+    const paused = session.timerPausedRem !== null;
+
+    body.innerHTML = `
+      <div class="media-box">
+        <span class="media-phase-badge" style="color:${isWarm ? '#fbbf24' : '#c084fc'};">
+          ${isWarm ? '🔥 ก่อนออกกำลังกาย (Warm-Up)' : '🧘 หลังออกกำลังกาย (Cool-Down)'} • ${session.idx + 1}/${list.length}
+        </span>
+        <img src="${item.img}" alt="${item.name}" onerror="imgFallback(this, '${escapeQuote(item.name)}')" onclick="openImgModal(this.src, '${escapeQuote(item.name)}')" />
+        <span class="media-zoom-hint">🔍 แตะขยายภาพ</span>
+      </div>
+
+      <div id="switch-banner" class="switch-banner ${session.switchedMid ? 'show' : ''}">🔄 ครบครึ่งเวลาแล้ว — สลับข้างได้เลย!</div>
+
+      <div class="card" style="text-align:center;">
+        <h2 style="margin:0 0 6px; font-size:19px;">${item.name}</h2>
+        ${item.bilateral ? '<span class="pill warn" style="margin-bottom:8px;">🔄 ท่านี้ทำทีละข้าง (เตือนสลับที่ครึ่งเวลา)</span>' : ''}
+        <div class="timed-clock" id="timed-clock">${formatSec(remSec)}</div>
+        <div class="cue-box" style="text-align:left; margin-top:10px;">
+          <b>วิธีทำ:</b> ${item.cue}
+        </div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+          <button class="btn btn-sm" onclick="prevTimedStep()" ${session.idx === 0 ? 'disabled style="opacity:0.4"' : ''}>◀ ท่าก่อนหน้า</button>
+          <button class="btn btn-secondary btn-sm" onclick="togglePauseTimed()">${paused ? '▶ เล่นต่อ' : '⏸ พักเวลา'}</button>
+          <button class="btn btn-sm" onclick="addTimedSeconds(15)">+15 วิ</button>
+          <button class="btn btn-primary btn-sm" onclick="nextTimedStep()">ท่าถัดไป ▶</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  /* --- MAIN WORKOUT --- */
+  if (session.phase === "main") {
+    const ex = getCurrentExercise();
+    const totalSets = getEffectiveSets(ex);
+    const prev = state.exerciseBest[ex.id];
+    const hitCap = !ex.isBodyweight && Number(session.currentWeight) >= 15 && Number(session.currentReps) >= ex.maxRep;
+    const curTech = session.selectedTech[session.idx] || "ปกติ";
+    const circ = (2 * Math.PI * 32).toFixed(1);
+
+    body.innerHTML = `
+      <div class="media-box">
+        <span class="media-phase-badge" style="color:#34d399;">
+          🏋️ ท่าที่ ${session.idx + 1}/${day.exercises.length} • เซต ${session.setNum}/${totalSets}
+        </span>
+        <img src="${ex.img}" alt="${ex.name}" onerror="imgFallback(this, '${escapeQuote(ex.name)}')" onclick="openImgModal(this.src, '${escapeQuote(ex.name)}')" />
+        <span class="media-zoom-hint">🔍 แตะขยายภาพ</span>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+          <div>
+            <h2 style="margin:0; font-size:18px; line-height:1.25;">${ex.name}</h2>
+            <div class="subtext" style="margin-top:3px;">เป้า: <b>${ex.reps} ครั้ง</b> • ${ex.equip}</div>
+          </div>
+          <button class="btn btn-sm" onclick="swapCurrentExercise()" title="สลับท่าทดแทน">🔄 สลับท่า</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; margin-bottom:12px;">
+          <div class="cue-box" style="margin:0;">
+            <b>🎯 จุดโฟกัส & กันเล่นผิดท่า:</b><br/>${ex.cue}
+          </div>
+          ${renderMuscleMapSVG(ex.primary, ex.secondary, false)}
+        </div>
+
+        <!-- Smart Overload Coach -->
+        <div class="coach-box">
+          <b>🧠 Smart Overload Coach:</b>
+          ${prev ? `ครั้งก่อนทำไว้ <b>${ex.isBodyweight ? 'BW' : prev.weight + ' กก.'} x ${prev.reps} ครั้ง</b> (RIR ${prev.rir ?? 2})` : `เซสชันแรกสำหรับท่านี้ — เริ่มคุมฟอร์มและจังหวะ 3-1-1 ให้แม่นยำ`}
+          ${hitCap ? `<div style="margin-top:5px; color:#fde68a;">⚡ <b>ชนเพดาน 15 กก. แล้ว!</b> เลือกเทคนิคเพิ่มความยากด้านล่าง:</div>` : ''}
+          <div class="chip-row">
+            ${["ปกติ", "1.5 Reps", "Lengthened Partials", "พัก 60 วิ"].map(t =>
+              `<button class="chip ${curTech === t ? 'active' : ''}" onclick="setTech('${t}')">${t}</button>`
+            ).join("")}
+          </div>
+        </div>
+
+        <!-- 3-1-1 Tempo Ring -->
+        <div class="tempo-box">
+          <div class="tempo-ring-wrap">
+            <svg width="76" height="76" viewBox="0 0 76 76">
+              <circle cx="38" cy="38" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"/>
+              <circle id="tempo-arc" cx="38" cy="38" r="32" fill="none" stroke="#334155" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="0" transform="rotate(-90 38 38)" style="transition:stroke-dashoffset 0.3s linear;"/>
+            </svg>
+            <div class="tempo-ring-text">
+              <div class="tempo-sec" id="tempo-sec">3-1-1</div>
+              <div class="tempo-lbl" id="tempo-lbl">พร้อมนำ</div>
+            </div>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:700;">วงแหวนนำจังหวะ 3-1-1</div>
+            <div class="subtext" id="tempo-reps">นับแล้ว ${tempoState.repsCount} ครั้ง</div>
+            <button class="btn btn-sm btn-secondary" id="tempo-btn" style="margin-top:6px;" onclick="toggleTempo()">▶ เปิดนำจังหวะ 3-1-1</button>
+          </div>
+        </div>
+
+        <!-- Weight & Reps Inputs -->
+        <div class="log-grid">
+          <div class="input-card">
+            <div class="input-label">${ex.isBodyweight ? 'น้ำหนักเสริม (กก.)' : 'ดัมเบล/ข้าง (กก.)'}</div>
+            <div class="stepper">
+              <button class="step-btn" onclick="adjustVal('weight', -2.5)">−</button>
+              <input id="pl-weight-in" class="num-input" type="number" step="0.5" value="${session.currentWeight}" onchange="session.currentWeight=Number(this.value)" />
+              <button class="step-btn" onclick="adjustVal('weight', 2.5)">+</button>
+            </div>
+          </div>
+          <div class="input-card">
+            <div class="input-label">จำนวนครั้งที่ทำได้</div>
+            <div class="stepper">
+              <button class="step-btn" onclick="adjustVal('reps', -1)">−</button>
+              <input id="pl-reps-in" class="num-input" type="number" value="${session.currentReps}" onchange="session.currentReps=Number(this.value)" />
+              <button class="step-btn" onclick="adjustVal('reps', 1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIR Selector -->
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px;">
+          <span class="subtext"><b>RIR</b> (เหลือแรงอีกกี่ครั้ง):</span>
+          <div style="display:flex; gap:6px;">
+            ${[0, 1, 2, 3].map(r => `<button class="chip ${session.currentRir === r ? 'active' : ''}" onclick="setRir(${r})">${r === 3 ? '3+' : r}</button>`).join("")}
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" style="padding:15px; font-size:15.5px;" onclick="completeSet()">
+          ✓ จบเซตที่ ${session.setNum}/${totalSets} — เริ่มจับเวลาพัก
+        </button>
+      </div>`;
+    updateTempoUI();
+    return;
+  }
+
+  /* --- SMART REST --- */
+  if (session.phase === "rest") {
+    const remSec = Math.ceil(Math.max(0, session.timerEndAt - Date.now()) / 1000);
+    const nxt = session.nextAfterRest;
+    const nxtEx = day.exercises[nxt.idx];
+    const isNewEx = nxt.idx !== session.idx;
+
+    body.innerHTML = `
+      <div class="card rest-panel">
+        <span class="pill blue">⏳ พักฟื้นกล้ามเนื้อ (อิงเวลาจริง)</span>
+        <div class="rest-clock" id="rest-clock">${formatSec(remSec)}</div>
+
+        <div class="breath-wrap">
+          <div class="breath-circle" id="breath-circle">หายใจเข้า 4 วิ</div>
+          <div class="subtext" style="margin-top:10px;">หายใจช้าๆ เพื่อลดอัตราการเต้นหัวใจก่อนลุยเซตต่อไป</div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:center; margin:14px 0;">
+          <button class="btn btn-sm" onclick="adjustRest(-15)">-15 วิ</button>
+          <button class="btn btn-sm" onclick="adjustRest(15)">+15 วิ</button>
+          <button class="btn btn-primary btn-sm" onclick="finishRest()">ข้ามพัก & ลุยต่อ ▶</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="phase-label" style="margin-top:0;">${isNewEx ? '⚡ เตรียมปรับน้ำหนักสำหรับท่าถัดไป' : '📌 เซตถัดไป (ท่าเดิม)'}</div>
+        <div class="preview-item" style="margin:0;">
+          <img class="preview-thumb" src="${nxtEx.img}" alt="${nxtEx.name}" onerror="imgFallback(this, '${escapeQuote(nxtEx.name)}')" onclick="openImgModal(this.src, '${escapeQuote(nxtEx.name)}')" />
+          <div class="preview-info">
+            <div class="preview-name">${nxtEx.name}</div>
+            <div class="preview-sub">เซตที่ ${nxt.setNum}/${getEffectiveSets(nxtEx)} • เตรียมอุปกรณ์: <b>${nxtEx.equip}</b></div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  /* --- SUMMARY CARD (APPLE FITNESS STYLE) --- */
+  if (session.phase === "summary") {
+    const mins = Math.max(1, Math.round((session.finalDuration || 0) / 60));
+    body.innerHTML = `
+      <div class="card" style="text-align:center; padding:24px 16px; border-color:rgba(16,185,129,0.5);">
+        <div style="font-size:48px; margin-bottom:6px;">🏆</div>
+        <div class="pill green" style="margin-bottom:8px;">MISSION COMPLETE</div>
+        <h1 style="margin:4px 0; font-size:24px;">${day.code}: ${day.title}</h1>
+        <p class="subtext" style="margin-top:2px;">จบครบทั้งวอร์มอัพ ท่าหลัก และคูลดาวน์เรียบร้อย!</p>
+
+        <div class="stat-grid" style="margin:18px 0;">
+          <div class="stat-box"><div class="stat-val">${mins} น.</div><div class="stat-lbl">เวลาฝึกทั้งหมด</div></div>
+          <div class="stat-box"><div class="stat-val">${session.totalSetsDone}</div><div class="stat-lbl">จำนวนเซตรวม</div></div>
+          <div class="stat-box"><div class="stat-val">${session.totalVolume.toLocaleString()}</div><div class="stat-lbl">Volume (กก.)</div></div>
+        </div>
+
+        <div style="margin:14px 0;">
+          <div class="subtext" style="margin-bottom:6px; font-weight:700;">กล้ามเนื้อที่ได้รับการกระตุ้นวันนี้</div>
+          ${renderMuscleMapSVG(day.musclesPrimary, day.musclesSecondary, true)}
+        </div>
+
+        <button class="btn btn-primary btn-block" style="margin-top:16px; padding:14px;" onclick="closeSummary()">บันทึกและกลับหน้าหลัก</button>
+      </div>`;
+  }
+}
+
+/* ==================== TAB 2: STATS & BODY COMPOSITION ==================== */
+function renderStats() {
+  document.getElementById("st-sessions").textContent = state.history.length;
+  const totalVol = state.history.reduce((s, h) => s + (h.volume || 0), 0);
+  document.getElementById("st-volume").textContent = totalVol.toLocaleString();
+  document.getElementById("st-streak").textContent = calcStreak();
+
+  // Overload Coach Summary
+  const capped = [];
+  WORKOUT_DAYS.forEach(d => d.exercises.forEach(ex => {
+    const b = state.exerciseBest[ex.id];
+    if (b && !ex.isBodyweight && b.weight >= 15 && b.reps >= ex.maxRep) {
+      capped.push(`• <b>${ex.name}</b> (${b.weight} กก. x ${b.reps} ครั้ง) → แนะนำใช้ <b>1.5 Reps</b> หรือ <b>ลดพักเหลือ 60 วิ</b>`);
+    }
+  }));
+  document.getElementById("overload-list").innerHTML = capped.length
+    ? capped.join("<br/>")
+    : "ยังไม่พบท่าที่ชนเพดาน 15 กก. ครบจำนวนครั้งสูงสุด — ค่อยๆ เพิ่มจำนวนครั้งและคุมจังหวะ 3-1-1 ไปก่อนครับ";
+
+  // 14-Day Heatmap
+  const doneDates = new Set(state.history.map(h => h.date));
+  let heatHtml = "";
+  for (let i = 13; i >= 0; i--) {
+    const dStr = todayStr(-i);
+    const dayNum = dStr.slice(8);
+    heatHtml += `<div class="heat-cell ${doneDates.has(dStr) ? 'done' : ''} ${i === 0 ? 'today' : ''}">
+      <span>${dayNum}</span><span>${doneDates.has(dStr) ? '✓' : '·'}</span>
+    </div>`;
+  }
+  document.getElementById("heatmap-grid").innerHTML = heatHtml;
+
+  // Volume Bar Chart (last 7 sessions)
+  const last7 = state.history.slice(-7);
+  const maxV = Math.max(1000, ...last7.map(h => h.volume || 0));
+  document.getElementById("volume-chart").innerHTML = last7.length
+    ? last7.map(h => {
+        const pct = Math.max(8, Math.round(((h.volume || 0) / maxV) * 100));
+        return `<div class="bar-col">
+          <div style="font-size:10px; color:#94a3b8;">${Math.round((h.volume || 0)/100)/10}k</div>
+          <div class="bar-fill" style="height:${pct}%;"></div>
+          <div class="bar-lbl">D${h.dayId}</div>
+        </div>`;
+      }).join("")
+    : `<div class="subtext" style="margin:auto;">ยังไม่มีข้อมูลกราฟ เริ่มฝึกวันแรกได้เลย!</div>`;
+
+  // Body Composition
+  const latest = state.bodyLogs[state.bodyLogs.length - 1] || { weight: 66, bf: 15, waist: 76 };
+  const bmi = (latest.weight / (1.76 * 1.76)).toFixed(1);
+  const lean = (latest.weight * (1 - (latest.bf || 15) / 100)).toFixed(1);
+  document.getElementById("bmi-badge").textContent = `BMI ${bmi}`;
+  document.getElementById("bc-weight").textContent = Number(latest.weight).toFixed(1);
+  document.getElementById("bc-lean").textContent = lean;
+  document.getElementById("bc-bf").textContent = `${latest.bf}%`;
+  document.getElementById("in-weight").value = latest.weight;
+  document.getElementById("in-bf").value = latest.bf;
+  document.getElementById("in-waist").value = latest.waist;
+
+  document.getElementById("body-history").innerHTML = state.bodyLogs.slice(-5).reverse().map(b =>
+    `<div style="display:flex; justify-content:space-between; font-size:12px; padding:6px 0; border-bottom:1px solid var(--border); color:var(--muted);">
+      <span>${b.date}</span><span><b>${b.weight} กก.</b> • BF ${b.bf}% • เอว ${b.waist} ซม.</span>
+    </div>`
+  ).join("");
+
+  // History List
+  document.getElementById("history-list").innerHTML = state.history.length
+    ? state.history.slice(-10).reverse().map(h =>
+        `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+          <div><div style="font-weight:700; font-size:13.5px;">${h.title}</div><div class="subtext">${h.date} • ${Math.round(h.durationSec/60)} นาที • ${h.sets} เซต</div></div>
+          <span class="pill green">${(h.volume||0).toLocaleString()} กก.</span>
+        </div>`
+      ).join("")
+    : "ยังไม่มีประวัติการฝึกซ้อม เริ่มเล่นวันที่ 1 ได้เลย!";
+}
+
+function saveBodyLog() {
+  const w = Number(document.getElementById("in-weight").value);
+  const bf = Number(document.getElementById("in-bf").value);
+  const waist = Number(document.getElementById("in-waist").value);
+  if (!w || w < 30) return showToast("กรุณากรอกน้ำหนักให้ถูกต้อง");
+  state.bodyLogs.push({ date: todayStr(), weight: w, bf: bf || 15, waist: waist || 76 });
+  saveState();
+  renderStats();
+  renderHome();
+  showToast("บันทึกรูปร่างและปรับเป้าโปรตีนแล้ว ✓");
+}
+
+/* ==================== TAB 3: NUTRITION ==================== */
+function getTodayNut() {
+  const k = todayStr();
+  if (!state.nutrition[k]) state.nutrition[k] = { protein: 0, creatine: false, water: 0 };
+  return state.nutrition[k];
+}
+
+function renderNutrition() {
+  const w = getLatestWeight();
+  const minP = Math.round(w * 1.6);
+  const maxP = Math.round(w * 2.0);
+  const goalP = Math.round(w * 1.85);
+  const kcal = Math.round(w * 35); // Lean surplus estimate
+  const nut = getTodayNut();
+
+  document.getElementById("nut-target-pill").textContent = `เป้า ${minP}–${maxP} ก.`;
+  document.getElementById("nut-kcal-pill").textContent = `Lean Surplus ~${kcal.toLocaleString()} kcal`;
+  document.getElementById("nut-protein-val").textContent = nut.protein;
+  document.getElementById("nut-protein-goal").textContent = goalP;
+  document.getElementById("nut-protein-bar").style.width = Math.min(100, Math.round((nut.protein / goalP) * 100)) + "%";
+  document.getElementById("sw-creatine").classList.toggle("on", !!nut.creatine);
+  document.getElementById("nut-water-val").textContent = Number(nut.water).toFixed(2);
+
+  let wkHtml = "";
+  for (let i = 6; i >= 0; i--) {
+    const dStr = todayStr(-i);
+    const rec = state.nutrition[dStr];
+    const ok = rec && rec.protein >= minP && rec.creatine;
+    wkHtml += `<div class="heat-cell ${ok ? 'done' : ''} ${i === 0 ? 'today' : ''}">
+      <span>${dStr.slice(8)}</span><span>${ok ? '★' : (rec?.protein ? rec.protein+'g' : '·')}</span>
+    </div>`;
+  }
+  document.getElementById("nut-week-grid").innerHTML = wkHtml;
+}
+
+function addProtein(g) {
+  const nut = getTodayNut();
+  nut.protein = Math.max(0, nut.protein + g);
+  saveState(); renderNutrition();
+  showToast(g > 0 ? `เพิ่มโปรตีน +${g} กรัม` : `ลดโปรตีน ${g} กรัม`);
+}
+function toggleNutritionFlag(k) {
+  const nut = getTodayNut();
+  nut[k] = !nut[k];
+  saveState(); renderNutrition();
+}
+function addWater(l) {
+  const nut = getTodayNut();
+  nut.water = Number((nut.water + l).toFixed(2));
+  saveState(); renderNutrition();
+  showToast(`ดื่มน้ำเพิ่ม +${l * 1000} ml 💧`);
+}
+
+/* ==================== TAB 4: SETTINGS & BACKUP ==================== */
+function renderSettings() {
+  document.getElementById("sw-voice").classList.toggle("on", !!state.settings.voice);
+  document.getElementById("sw-beep").classList.toggle("on", !!state.settings.beep);
+}
+
+function toggleSetting(k) {
+  state.settings[k] = !state.settings[k];
+  saveState(); renderSettings();
+  if (k === "beep" && state.settings.beep) playBeep(880, 0.12, 0.15);
+  if (k === "voice" && state.settings.voice) speakThai("เปิดเสียงโค้ชภาษาไทยเรียบร้อยครับ");
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `lean5d-backup-${todayStr()}.json`;
+  a.click();
+  showToast("ดาวน์โหลดไฟล์สำรองแล้ว");
+}
+
+function importData(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      state = Object.assign(defaultState(), data);
+      saveState();
+      renderHome(); renderSettings();
+      showToast("กู้คืนข้อมูลสำเร็จ ✓");
+    } catch (e) { showToast("ไฟล์ไม่ถูกต้อง"); }
+  };
+  r.readAsText(f);
+}
+
+function resetAllData() {
+  if (!confirm("ยืนยันการล้างข้อมูลสถิติและโภชนาการทั้งหมด?")) return;
+  state = defaultState();
+  saveState();
+  renderHome(); renderStats(); renderNutrition();
+  showToast("รีเซ็ตข้อมูลทั้งหมดแล้ว");
+}
+
+/* ==================== IMAGE ZOOM MODAL ==================== */
+function openImgModal(src, caption) {
+  document.getElementById("modal-img").src = src;
+  document.getElementById("modal-caption").textContent = caption;
+  document.getElementById("img-modal").classList.add("open");
+}
+function closeImgModal() {
+  document.getElementById("img-modal").classList.remove("open");
+}
+
+// Initial Render
+renderHome();
+</script>
+</body>
+</html>
